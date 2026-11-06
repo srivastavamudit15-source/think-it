@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Think@IT Spreadsheet</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="titlebar">
+  <div class="brand"><div class="brand-icon">W</div><span>Think@IT Spreadsheet</span></div>
+  <div class="doc-title"><span id="documentName">Untitled document</span><span id="savedState" class="saved">Saved locally</span></div>
+  <div class="top-actions"><button id="newBtn">New</button><button id="openBtn">Open</button><button class="primary" id="saveBtn">Save</button><button id="exportBtn">Export PDF</button></div>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="home">Home</button><button class="tab" data-tab="insert">Insert</button>
+  <button class="tab" data-tab="layout">Layout</button><button class="tab" data-tab="review">Review</button><button class="tab" data-tab="view">View</button>
+</nav>
+<section class="ribbon">
+  <div class="ribbon-panel always">
+    <div class="toolrow"><button id="undoBtn" title="Undo">↶</button><button id="redoBtn" title="Redo">↷</button><button id="printBtn" title="Print">⎙</button></div><small>Quick access</small>
+  </div>
+  <div class="ribbon-content" id="ribbon-home">
+    <div class="ribbon-panel"><div class="toolrow"><select id="styleSelect" title="Style"><option value="p">Normal</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select></div><small>Styles</small></div>
+    <div class="ribbon-panel wide"><div class="toolrow"><select id="fontFamily" title="Font"><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option></select><select id="fontSize" title="Font size"><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select></div>
+      <div class="toolrow"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><button data-cmd="strikeThrough"><s>S</s></button><button data-cmd="superscript">x²</button><button data-cmd="subscript">x₂</button><label class="color-tool" title="Font colour">A<input type="color" id="fontColor" value="#222222"></label><label class="color-tool highlight" title="Highlight">▰<input type="color" id="highlightColor" value="#fff29a"></label></div><small>Font</small></div>
+    <div class="ribbon-panel"><div class="toolrow"><button data-cmd="justifyLeft">☰</button><button data-cmd="justifyCenter">≡</button><button data-cmd="justifyRight">☷</button><button data-cmd="justifyFull">▤</button></div><div class="toolrow"><button data-cmd="insertUnorderedList">• List</button><button data-cmd="insertOrderedList">1. List</button><button id="outdentBtn">⇤</button><button id="indentBtn">⇥</button></div><small>Paragraph</small></div>
+    <div class="ribbon-panel"><div class="toolrow"><button id="clearFormat">Clear formatting</button><button id="findBtn">Find / Replace</button></div><small>Editing</small></div>
+  </div>
+  <div class="ribbon-content hidden" id="ribbon-insert">
+    <div class="ribbon-panel"><div class="toolrow"><button id="tableBtn">▦ Table</button><button id="imageBtn">▧ Picture</button><button id="linkBtn">🔗 Link</button></div><small>Illustrations</small></div>
+    <div class="ribbon-panel"><div class="toolrow"><button id="pageBreakBtn">↵ Page break</button><button id="headerBtn">Header</button><button id="footerBtn">Footer</button><button id="pageNoBtn">Page number</button></div><small>Pages</small></div>
+    <div class="ribbon-panel"><div class="toolrow"><button id="dateBtn">Date & time</button><button id="hrBtn">Horizontal line</button></div><small>Text</small></div>
+  </div>
+  <div class="ribbon-content hidden" id="ribbon-layout">
+    <div class="ribbon-panel"><div class="toolrow"><label>Margins <select id="marginSelect"><option value="normal">Normal</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label><label>Orientation <select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label>Paper <select id="paperSize"><option value="A4">A4</option><option value="Letter">Letter</option></select></label></div><small>Page setup</small></div>
+    <div class="ribbon-panel"><div class="toolrow"><button id="columnsBtn">Two columns</button><button id="oneColumnBtn">One column</button></div><small>Page layout</small></div>
+  </div>
+  <div class="ribbon-content hidden" id="ribbon-review">
+    <div class="ribbon-panel"><div class="toolrow"><button id="spellBtn">✓ Spellcheck</button><button id="wordCountBtn">Word count</button><button id="commentBtn">Add comment</button></div><small>Proofing</small></div>
+  </div>
+  <div class="ribbon-content hidden" id="ribbon-view">
+    <div class="ribbon-panel"><div class="toolrow"><button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button><button id="focusBtn">Focus mode</button></div><small>View</small></div>
+    <div class="ribbon-panel"><div class="toolrow"><button id="navBtn">Navigation pane</button><button id="rulerBtn">Toggle ruler</button></div><small>Show</small></div>
+  </div>
+</section>
+<div class="workspace">
+  <aside id="navigation" class="navigation hidden"><div class="nav-head">Navigation <button id="closeNav">×</button></div><input id="navSearch" placeholder="Search document"><div id="navResults"></div></aside>
+  <main class="editor-stage">
+    <div class="ruler" id="ruler"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+    <article id="editor" contenteditable="true" spellcheck="true" aria-label="Document editor">
+      <h1>Welcome to WordForge</h1><p>Your document starts here. Select text to format it, or use the ribbon above to insert tables, pictures, links and page elements.</p><p>WordForge saves a recovery copy automatically on this computer. Use <b>Save</b> to create a DOCX document.</p>
+    </article>
+  </main>
+</div>
+<footer class="statusbar"><div><span id="pageStatus">Page 1 of 1</span><span id="wordStatus">0 words</span><span id="charStatus">0 characters</span></div><div><span>English (Australia)</span><span>Accessibility: Review</span><input type="range" id="zoomRange" min="60" max="160" value="100"><span id="zoomFooter">100%</span></div></footer>
+<div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-title"><strong id="modalTitle">Find and replace</strong><button id="modalClose">×</button></div><div id="modalBody"></div><div class="modal-actions"><button id="modalCancel">Cancel</button><button class="primary" id="modalApply">Apply</button></div></div></div>
+<script src="renderer.js"></script>
+</body></html>

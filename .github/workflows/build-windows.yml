@@ -6,7 +6,8 @@ on:
     branches:
       - main
     paths:
-      - "thinkit-source-payload.zip"
+      - "package.json"
+      - "src/**"
       - ".github/workflows/build-windows.yml"
 
 permissions:
@@ -15,6 +16,7 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -24,22 +26,16 @@ jobs:
         with:
           node-version: 22
 
-      - name: Extract application source
-        shell: pwsh
-        run: Expand-Archive -LiteralPath thinkit-source-payload.zip -DestinationPath buildsrc -Force
-
-      - name: Install dependencies
-        working-directory: buildsrc/wordforge
+      - name: Install application and build dependencies
         run: npm install --no-audit --no-fund
 
       - name: Build Windows installer
-        working-directory: buildsrc/wordforge
         run: npm run dist:win
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: Think-IT-Spreadsheet-Windows-Installer
-          path: buildsrc/wordforge/release/*.exe
+          path: release/*.exe
           if-no-files-found: error
           retention-days: 30

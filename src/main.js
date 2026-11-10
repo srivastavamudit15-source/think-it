@@ -87,14 +87,14 @@ function patchWordFields(xml) {
 }
 
 function restoreWordFieldMarkers(xml) {
-  const expression = /<w:p\\b[^>]*>[\\s\\S]*?<w:instrText[^>]*>[\\s\\S]*?TOC[\\s\\S]*?<\\/w:instrText>[\\s\\S]*?<\\/w:p>/g;
+  const expression = /<w:p\b[^>]*>[\s\S]*?<w:instrText[^>]*>[\s\S]*?TOC[\s\S]*?<\/w:instrText>[\s\S]*?<\/w:p>/g;
   return xml.replace(expression, paragraph => {
-    const instruction = paragraph.match(/<w:instrText[^>]*>([\\s\\S]*?)<\\/w:instrText>/)?.[1] || '';
+    const instruction = paragraph.match(/<w:instrText[^>]*>([\s\S]*?)<\/w:instrText>/)?.[1] || '';
     let type = '';
-    if (/\\\\c\\s+"Table"/i.test(instruction)) type = 'tables';
-    else if (/\\\\c\\s+"Figure"/i.test(instruction)) type = 'figures';
-    else if (/\\\\c\\s+"Chart"/i.test(instruction)) type = 'charts';
-    else if (/\\bTOC\\b/i.test(instruction)) type = 'toc';
+    if (/\\c\s+"Table"/i.test(instruction)) type = 'tables';
+    else if (/\\c\s+"Figure"/i.test(instruction)) type = 'figures';
+    else if (/\\c\s+"Chart"/i.test(instruction)) type = 'charts';
+    else if (/\bTOC\b/i.test(instruction)) type = 'toc';
     return type ? '<w:p><w:r><w:t>[[THINKIT_FIELD_' + type + ']]</w:t></w:r></w:p>' : paragraph;
   });
 }

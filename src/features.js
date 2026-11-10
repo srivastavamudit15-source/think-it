@@ -9,12 +9,12 @@
   }
   function saveLibrary() { try { localStorage.setItem('thinkit-reference-library',JSON.stringify(references)); } catch {} }
   function parseAuthors(raw) {
-    return String(raw||'').split(/[;\\n|]+/).map(s=>s.trim()).filter(Boolean).map(name=>{
+    return String(raw||'').split(/[;\n|]+/).map(s=>s.trim()).filter(Boolean).map(name=>{
       if(name.includes(',')){const p=name.split(',').map(x=>x.trim());return {surname:p.shift()||'',given:p.join(' ')};}
-      const p=name.split(/\\s+/);return {surname:p.pop()||name,given:p.join(' ')};
+      const p=name.split(/\s+/);return {surname:p.pop()||name,given:p.join(' ')};
     });
   }
-  function authorInitials(given) { return String(given||'').split(/[\\s-]+/).filter(Boolean).map(x=>x[0].toUpperCase()+'.').join(' '); }
+  function authorInitials(given) { return String(given||'').split(/[\s-]+/).filter(Boolean).map(x=>x[0].toUpperCase()+'.').join(' '); }
   function surname(ref) { return parseAuthors(ref.authors)[0]?.surname||ref.organisation||'Unknown author'; }
   function year(ref) { return ref.year||'n.d.'; }
   function authorsAPA(raw) {
@@ -32,9 +32,9 @@
   }
   function formatReference(ref) {
     const apa=citationStyle==='apa7';
-    const author=(apa?authorsAPA(ref.authors):authorsHarvard(ref.authors))||ref.organisation||'Unknown author';
+    const author=esc((apa?authorsAPA(ref.authors):authorsHarvard(ref.authors))||ref.organisation||'Unknown author');
     const y=year(ref), t=esc(ref.title||'Untitled');
-    const link=ref.doi?'https://doi.org/'+String(ref.doi).replace(/^https?:\\/\\/(dx\\.)?doi\\.org\\//i,''):(ref.url||'');
+    const link=ref.doi?'https://doi.org/'+String(ref.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i,''):(ref.url||'');
     let result='';
     if(apa) {
       const start=author+' ('+y+'). ';
@@ -62,7 +62,7 @@
       if(link)result+=' '+esc(link);
       if(ref.accessed)result+=' (Accessed: '+esc(ref.accessed)+').';
     }
-    return result.replace(/\\s+/g,' ').replace(/>\\s+</g,'><').trim();
+    return result.replace(/\s+/g,' ').replace(/>\s+</g,'><').trim();
   }
   function sourceForm(ref={}) {
     const types=[['book','Book'],['journal','Journal article'],['web','Web page'],['report','Report'],['chapter','Book chapter'],['newspaper','Newspaper article'],['thesis','Thesis']];

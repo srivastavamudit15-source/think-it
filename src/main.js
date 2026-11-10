@@ -69,24 +69,24 @@ function fieldRuns(instruction, shownText) {
 }
 function patchWordFields(xml) {
   const fields = {
-    toc: 'TOC \\\\o "1-3" \\\\h \\\\z \\\\u',
-    tables: 'TOC \\\\h \\\\z \\\\c "Table"',
-    figures: 'TOC \\\\h \\\\z \\\\c "Figure"',
-    charts: 'TOC \\\\h \\\\z \\\\c "Chart"'
+    toc: 'TOC \\o "1-3" \\h \\z \\u',
+    tables: 'TOC \\h \\z \\c "Table"',
+    figures: 'TOC \\h \\z \\c "Figure"',
+    charts: 'TOC \\h \\z \\c "Chart"'
   };
   for (const [key, instruction] of Object.entries(fields)) {
     const token = '[[THINKIT_FIELD_' + key + ']]';
-    const expression = new RegExp('<w:p[^>]*>[\\\\s\\\\S]*?' + token + '[\\\\s\\\\S]*?<\\\\/w:p>');
+    const expression = new RegExp('<w:p[^>]*>[\\s\\S]*?' + token + '[\\s\\S]*?<\\/w:p>');
     const paragraph = '<w:p>' + fieldRuns(instruction, 'In Word, select this field and choose Update Field to build the list.') + '</w:p>';
     xml = xml.replace(expression, paragraph);
   }
-  const sequenceExpression = /<w:r[^>]*>[\\s\\S]*?<w:t[^>]*>\\[\\[THINKIT_SEQ_(Table|Figure|Chart)_(\\d+)\\]\\]<\\/w:t>[\\s\\S]*?<\\/w:r>/g;
-  xml = xml.replace(sequenceExpression, (_match, type, number) => fieldRuns('SEQ ' + type + ' \\\\* ARABIC', number));
+  const sequenceExpression = /<w:r[^>]*>[\s\S]*?<w:t[^>]*>\[\[THINKIT_SEQ_(Table|Figure|Chart)_(\d+)\]\]<\/w:t>[\s\S]*?<\/w:r>/g;
+  xml = xml.replace(sequenceExpression, (_match, type, number) => fieldRuns('SEQ ' + type + ' \\* ARABIC', number));
   return xml;
 }
 function enableWordFieldUpdates(xml) {
   if (!xml) return xml;
-  if (xml.includes('<w:updateFields')) return xml.replace(/<w:updateFields[^>]*\\/>/, '<w:updateFields w:val="true"/>');
+  if (xml.includes('<w:updateFields')) return xml.replace(/<w:updateFields[^>]*\/>/, '<w:updateFields w:val="true"/>');
   return xml.replace('</w:settings>', '<w:updateFields w:val="true"/></w:settings>');
 }
 
@@ -105,7 +105,7 @@ ipcMain.handle('document:save', async (_e, payload) => {
     await fs.writeFile(result.filePath, html, 'utf8');
   } else {
     const htmlToDocx = require('html-to-docx');
-    const body = html.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i)?.[1] || html;
+    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
     const hasHeader = !!(headerHtml && headerHtml.replace(/<[^>]+>/g, '').trim());
     const hasFooter = !!((footerHtml && footerHtml.replace(/<[^>]+>/g, '').trim()) || showPageNumber);
     const options = {
@@ -128,7 +128,7 @@ ipcMain.handle('document:save', async (_e, payload) => {
     };
     const encodedMetadata = Buffer.from(JSON.stringify(documentMetadata), 'utf8').toString('base64');
     const hiddenMetadataParagraph = '<w:p><w:r><w:rPr><w:vanish/><w:sz w:val="2"/></w:rPr><w:t>THINKIT_META:' + encodedMetadata + '</w:t></w:r></w:p>';
-    if (/<w:sectPr\\b/.test(documentXml)) documentXml = documentXml.replace(/<w:sectPr\\b/, hiddenMetadataParagraph + '<w:sectPr');
+    if (/<w:sectPr\b/.test(documentXml)) documentXml = documentXml.replace(/<w:sectPr\b/, hiddenMetadataParagraph + '<w:sectPr');
     else documentXml = documentXml.replace('</w:body>', hiddenMetadataParagraph + '</w:body>');
     zip.file('word/document.xml', documentXml);
     const settingsFile = zip.file('word/settings.xml');
@@ -161,7 +161,7 @@ ipcMain.handle('document:open', async () => {
       const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
       if (metaMatch) {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
-        documentXml = documentXml.replace(/<w:p\\b[^>]*>[\\s\\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\\s\\S]*?<\\/w:p>/g, '');
+        documentXml = documentXml.replace(/<w:p\b[^>]*>[\s\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\s\S]*?<\/w:p>/g, '');
         zip.file('word/document.xml', documentXml);
         docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });
       }
@@ -170,10 +170,10 @@ ipcMain.handle('document:open', async () => {
     const converted = await mammoth.convertToHtml({ buffer: docxBuffer });
     html = converted.value;
   } else if (ext === '.txt') {
-    html = \`<p>\${buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\\r?\\n/g, '<br>')}</p>\`;
+    html = \`<p>\${buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\r?\n/g, '<br>')}</p>\`;
   } else {
     const source = buffer.toString('utf8');
-    html = source.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i)?.[1] || source;
+    html = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || source;
   }
   return { canceled: false, html, filePath, metadata };
 });

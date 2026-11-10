@@ -76,7 +76,8 @@ function patchWordFields(xml) {
   };
   for (const [key, instruction] of Object.entries(fields)) {
     const token = '[[THINKIT_FIELD_' + key + ']]';
-    const expression = new RegExp('<w:p[^>]*>[\\s\\S]*?' + token + '[\\s\\S]*?<\\/w:p>');
+    const safeToken = token.replace(/\\[/g, '\\\\[').replace(/\\]/g, '\\\\]');
+    const expression = new RegExp('<w:p[^>]*>[\\\\s\\\\S]*?' + safeToken + '[\\\\s\\\\S]*?<\\\\/w:p>');
     const paragraph = '<w:p>' + fieldRuns(instruction, 'In Word, select this field and choose Update Field to build the list.') + '</w:p>';
     xml = xml.replace(expression, paragraph);
   }

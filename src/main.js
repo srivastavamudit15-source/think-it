@@ -76,8 +76,8 @@ function patchWordFields(xml) {
   };
   for (const [key, instruction] of Object.entries(fields)) {
     const token = '[[THINKIT_FIELD_' + key + ']]';
-    const safeToken = token.replace(/\\[/g, '\\\\[').replace(/\\]/g, '\\\\]');
-    const expression = new RegExp('<w:p[^>]*>[\\\\s\\\\S]*?' + safeToken + '[\\\\s\\\\S]*?<\\\\/w:p>');
+    const safeToken = token.replace(/\[/g, '\\[').replace(/\]/g, '\\]');
+    const expression = new RegExp('<w:p[^>]*>[\\s\\S]*?' + safeToken + '[\\s\\S]*?<\\/w:p>');
     const paragraph = '<w:p>' + fieldRuns(instruction, 'In Word, select this field and choose Update Field to build the list.') + '</w:p>';
     xml = xml.replace(expression, paragraph);
   }
@@ -171,7 +171,7 @@ ipcMain.handle('document:open', async () => {
     const converted = await mammoth.convertToHtml({ buffer: docxBuffer });
     html = converted.value;
   } else if (ext === '.txt') {
-    html = \`<p>\${buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\r?\n/g, '<br>')}</p>\`;
+    html = '<p>' + buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\r?\n/g, '<br>') + '</p>';
   } else {
     const source = buffer.toString('utf8');
     html = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || source;

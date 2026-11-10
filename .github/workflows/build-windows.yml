@@ -31,6 +31,7 @@ jobs:
           node --check src/main.js
           node --check src/preload.js
           node --check src/renderer.js
+          node --check src/features.js
 
       - name: Install application and build dependencies
         run: npm install --no-audit --no-fund

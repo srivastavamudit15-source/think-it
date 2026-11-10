@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "html-to-docx": "^1.8.0",
-    "mammoth": "^1.9.0"
+    "mammoth": "^1.9.0",
+    "font-list": "^2.1.0",
+    "jszip": "^3.10.1"
   },
   "devDependencies": {
     "electron": "^33.2.1",

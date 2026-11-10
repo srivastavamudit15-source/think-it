@@ -17,7 +17,7 @@
 </header>
 <nav class="tabs" role="tablist" aria-label="Document ribbon">
   <button class="tab active" data-tab="home" role="tab">Home</button><button class="tab" data-tab="insert" role="tab">Insert</button>
-  <button class="tab" data-tab="layout" role="tab">Layout</button><button class="tab" data-tab="review" role="tab">Review</button><button class="tab" data-tab="view" role="tab">View</button>
+  <button class="tab" data-tab="layout" role="tab">Layout</button><button class="tab" data-tab="references" role="tab">References</button><button class="tab" data-tab="review" role="tab">Review</button><button class="tab" data-tab="view" role="tab">View</button>
 </nav>
 <section class="ribbon">
   <div class="ribbon-panel always">
@@ -110,6 +110,27 @@
       <button class="ribbon-tool" id="oneColumnBtn" title="One column"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M6 7h12M6 11h12M6 15h12"/></svg><span>One column</span></button>
     </div><small>Page layout</small></div>
   </div>
+
+  <div class="ribbon-content hidden" id="ribbon-references">
+    <div class="ribbon-panel">
+      <div class="toolrow">
+        <label class="select-label">Citation style<select id="citationStyle" title="Reference list format"><option value="apa7">APA 7th</option><option value="harvard">Harvard (author-date)</option></select></label>
+        <button class="ribbon-tool" id="manageSourcesBtn" title="Add and manage reference sources"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg><span>Manage Sources</span></button>
+        <button class="ribbon-tool" id="insertCitationBtn" title="Insert an in-text citation"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h7M4 10h7M4 15h5"/><path d="M15 6h5M17.5 3.5v5M14 17l3 3 4-6"/></svg><span>Insert Citation</span></button>
+        <button class="ribbon-tool" id="insertBibliographyBtn" title="Generate a formatted reference list"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h6"/></svg><span>Bibliography</span></button>
+      </div><small>Citations &amp; bibliography</small>
+    </div>
+    <div class="ribbon-panel">
+      <div class="toolrow">
+        <button class="ribbon-tool" id="insertTocBtn" title="Insert a table of contents based on Heading 1–3"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h3M10 5h10M4 10h3M10 10h10M4 15h3M10 15h10M4 20h3M10 20h10"/></svg><span>Table of Contents</span></button>
+        <button class="ribbon-tool" id="insertCaptionBtn" title="Add a numbered caption to a table, figure or chart"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v12H4zM7 19h10M9 16v3m6-3v3"/></svg><span>Insert Caption</span></button>
+        <button class="ribbon-tool" id="insertListTablesBtn" title="Insert a list of tables"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13"/><path d="M3 9h18M9 4v13M7 21h10"/></svg><span>List of Tables</span></button>
+        <button class="ribbon-tool" id="insertListFiguresBtn" title="Insert a list of figures"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13"/><circle cx="8" cy="9" r="2"/><path d="m4 16 5-5 4 4 3-3 4 4M7 21h10"/></svg><span>List of Figures</span></button>
+        <button class="ribbon-tool" id="insertListChartsBtn" title="Insert a list of charts"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17M8 17v-5h3v5M14 17V7h3v10"/></svg><span>List of Charts</span></button>
+        <button class="ribbon-tool" id="updateFieldsBtn" title="Refresh contents, caption lists and bibliography"><svg class="ico" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 9a7 7 0 0 1 12-2l2 5M4 12l2 5a7 7 0 0 0 12-2"/></svg><span>Update Fields</span></button>
+      </div><small>Contents, tables &amp; figures</small>
+    </div>
+  </div>
   <div class="ribbon-content hidden" id="ribbon-review">
     <div class="ribbon-panel"><div class="toolrow">
       <button class="ribbon-tool" id="wordCountBtn" title="Word count"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h13"/></svg><span>Word count</span></button>
@@ -141,5 +162,6 @@
 <footer class="statusbar"><div><span id="pageStatus">Page 1 of 1</span><span id="wordStatus">0 words</span><span id="charStatus">0 characters</span></div><div><span id="languageStatus">English (UK)</span><span>Accessibility: Review</span><input type="range" id="zoomRange" min="60" max="160" value="100" aria-label="Zoom level"><span id="zoomFooter">100%</span></div></footer>
 <div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-title"><strong id="modalTitle">Find and replace</strong><button id="modalClose" title="Close">×</button></div><div id="modalBody"></div><div class="modal-actions"><button id="modalCancel">Cancel</button><button class="primary" id="modalApply">Apply</button></div></div></div>
 <script src="renderer.js"></script>
+<script src="features.js"></script>
 </body>
 </html>

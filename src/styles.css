@@ -127,3 +127,33 @@
 .grammar-item-example strong { color:#185abd; }
 .grammar-fix { flex:0 0 auto; border:1px solid #c8d5e8; color:#185abd; background:#f7faff; }
 .grammar-empty { padding:14px; background:#f5f8fc; border-radius:5px; color:#334155; }
+
+/* References, generated lists and repeating header/footer controls. */
+#modal .modal-card { max-height:84vh; overflow:auto; }
+.ref-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.ref-list { display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow:auto; }
+.ref-card { border:1px solid #e0e5ec; border-radius:6px; padding:10px 12px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.ref-card-title { font-weight:600; margin-bottom:3px; }
+.ref-card-meta { color:#697587; font-size:12px; }
+.ref-card-actions { display:flex; gap:4px; flex:0 0 auto; }
+.ref-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+.ref-form-grid label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:#566173; }
+.ref-form-grid label.full { grid-column:1 / -1; }
+.ref-form-grid input,.ref-form-grid select { width:100%; border:1px solid #ccd4df; border-radius:4px; padding:8px; color:#20242b; background:#fff; font:13px "Segoe UI",Arial,sans-serif; }
+.ref-help { color:#687384; font-size:12px; line-height:1.4; margin:0 0 12px; }
+.ref-form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+.thinkit-generated-field { border:1px dashed #aab8cc; background:#fbfcff; padding:14px 18px; margin:18px 0; color:#20242b; }
+.thinkit-field-title { font-weight:700; font-size:16px; margin:0 0 12px; }
+.thinkit-toc-entry,.thinkit-list-entry { margin:5px 0; line-height:1.5; }
+.thinkit-toc-entry.level-2 { padding-left:20px; }
+.thinkit-toc-entry.level-3 { padding-left:40px; }
+.thinkit-generated-field a { color:#185abd; text-decoration:none; }
+.thinkit-generated-field a:hover { text-decoration:underline; }
+.thinkit-caption { text-align:center; font-size:11pt; margin:8px 0 14px; color:#252b35; }
+.thinkit-caption-label { font-weight:700; }
+.hf-editor { min-height:150px; border:1px solid #cbd4e0; border-radius:5px; padding:12px; background:#fff; outline:none; }
+.hf-editor:focus { border-color:#185abd; box-shadow:0 0 0 2px #185abd22; }
+.hf-toolbar { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0; padding-bottom:8px; border-bottom:1px solid #e4e8ef; }
+.hf-toolbar button { border:1px solid #dce2ea; min-width:34px; }
+.hf-note { color:#697587; font-size:12px; line-height:1.4; }
+.modal-wide .modal-card { width:min(760px, calc(100vw - 48px)); }

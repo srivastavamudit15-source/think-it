@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session } = require('electron');
 const fs = require('fs/promises');
 const path = require('path');
+const JSZip = require('jszip');
+const { getFonts } = require('font-list');
 
 let win;
 function createWindow() {
@@ -54,11 +56,46 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-ipcMain.handle('document:save', async (_e, { html, suggestedName, format }) => {
+
+function xmlEscape(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fieldRuns(instruction, shownText) {
+  return '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>' +
+    '<w:r><w:instrText xml:space="preserve"> ' + xmlEscape(instruction) + ' </w:instrText></w:r>' +
+    '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
+    '<w:r><w:t>' + xmlEscape(shownText) + '</w:t></w:r>' +
+    '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+}
+function patchWordFields(xml) {
+  const fields = {
+    toc: 'TOC \\\\o "1-3" \\\\h \\\\z \\\\u',
+    tables: 'TOC \\\\h \\\\z \\\\c "Table"',
+    figures: 'TOC \\\\h \\\\z \\\\c "Figure"',
+    charts: 'TOC \\\\h \\\\z \\\\c "Chart"'
+  };
+  for (const [key, instruction] of Object.entries(fields)) {
+    const token = '[[THINKIT_FIELD_' + key + ']]';
+    const expression = new RegExp('<w:p[^>]*>[\\\\s\\\\S]*?' + token + '[\\\\s\\\\S]*?<\\\\/w:p>');
+    const paragraph = '<w:p>' + fieldRuns(instruction, 'In Word, select this field and choose Update Field to build the list.') + '</w:p>';
+    xml = xml.replace(expression, paragraph);
+  }
+  const sequenceExpression = /<w:r[^>]*>[\\s\\S]*?<w:t[^>]*>\\[\\[THINKIT_SEQ_(Table|Figure|Chart)_(\\d+)\\]\\]<\\/w:t>[\\s\\S]*?<\\/w:r>/g;
+  xml = xml.replace(sequenceExpression, (_match, type, number) => fieldRuns('SEQ ' + type + ' \\\\* ARABIC', number));
+  return xml;
+}
+function enableWordFieldUpdates(xml) {
+  if (!xml) return xml;
+  if (xml.includes('<w:updateFields')) return xml.replace(/<w:updateFields[^>]*\\/>/, '<w:updateFields w:val="true"/>');
+  return xml.replace('</w:settings>', '<w:updateFields w:val="true"/></w:settings>');
+}
+
+ipcMain.handle('document:save', async (_e, payload) => {
+  const { html, suggestedName, format, metadata = {}, headerHtml = '', footerHtml = '', showPageNumber = false } = payload;
   const ext = format === 'html' ? 'html' : 'docx';
   const result = await dialog.showSaveDialog(win, {
     title: 'Save document',
-    defaultPath: suggestedName || `Document.${ext}`,
+    defaultPath: suggestedName || \`Document.\${ext}\`,
     filters: format === 'html'
       ? [{ name: 'Web document', extensions: ['html'] }]
       : [{ name: 'Word document', extensions: ['docx'] }]
@@ -68,15 +105,40 @@ ipcMain.handle('document:save', async (_e, { html, suggestedName, format }) => {
     await fs.writeFile(result.filePath, html, 'utf8');
   } else {
     const htmlToDocx = require('html-to-docx');
-    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
-    const buffer = await htmlToDocx(body, null, {
-      pageSize: { width: 8.5 * 1440, height: 11 * 1440 },
-      margins: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
-    });
-    await fs.writeFile(result.filePath, buffer);
+    const body = html.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i)?.[1] || html;
+    const hasHeader = !!(headerHtml && headerHtml.replace(/<[^>]+>/g, '').trim());
+    const hasFooter = !!((footerHtml && footerHtml.replace(/<[^>]+>/g, '').trim()) || showPageNumber);
+    const options = {
+      pageSize: { width: 8.27 * 1440, height: 11.69 * 1440 },
+      margins: { top: 1440, right: 1440, bottom: 1440, left: 1440, header: 720, footer: 720 },
+      header: hasHeader, footer: hasFooter, pageNumber: !!showPageNumber,
+      headerType: 'default', footerType: 'default',
+      font: 'Calibri', fontSize: 24, lang: 'en-GB'
+    };
+    const buffer = await htmlToDocx(body, hasHeader ? headerHtml : null, options, hasFooter ? (footerHtml || '<p></p>') : null);
+    const zip = await JSZip.loadAsync(buffer);
+    let documentXml = await zip.file('word/document.xml').async('string');
+    documentXml = patchWordFields(documentXml);
+    const documentMetadata = {
+      references: Array.isArray(metadata.references) ? metadata.references : [],
+      citationStyle: metadata.citationStyle || 'apa7',
+      headerHtml: headerHtml || '',
+      footerHtml: footerHtml || '',
+      showPageNumber: !!showPageNumber
+    };
+    const encodedMetadata = Buffer.from(JSON.stringify(documentMetadata), 'utf8').toString('base64');
+    const hiddenMetadataParagraph = '<w:p><w:r><w:rPr><w:vanish/><w:sz w:val="2"/></w:rPr><w:t>THINKIT_META:' + encodedMetadata + '</w:t></w:r></w:p>';
+    if (/<w:sectPr\\b/.test(documentXml)) documentXml = documentXml.replace(/<w:sectPr\\b/, hiddenMetadataParagraph + '<w:sectPr');
+    else documentXml = documentXml.replace('</w:body>', hiddenMetadataParagraph + '</w:body>');
+    zip.file('word/document.xml', documentXml);
+    const settingsFile = zip.file('word/settings.xml');
+    if (settingsFile) zip.file('word/settings.xml', enableWordFieldUpdates(await settingsFile.async('string')));
+    const finalBuffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    await fs.writeFile(result.filePath, finalBuffer);
   }
   return { canceled: false, filePath: result.filePath };
 });
+
 
 ipcMain.handle('document:open', async () => {
   const result = await dialog.showOpenDialog(win, {
@@ -89,17 +151,31 @@ ipcMain.handle('document:open', async () => {
   const ext = path.extname(filePath).toLowerCase();
   const buffer = await fs.readFile(filePath);
   let html;
+  let metadata = null;
   if (ext === '.docx') {
+    let docxBuffer = buffer;
+    const zip = await JSZip.loadAsync(buffer);
+    const documentFile = zip.file('word/document.xml');
+    if (documentFile) {
+      let documentXml = await documentFile.async('string');
+      const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
+      if (metaMatch) {
+        try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
+        documentXml = documentXml.replace(/<w:p\\b[^>]*>[\\s\\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\\s\\S]*?<\\/w:p>/g, '');
+        zip.file('word/document.xml', documentXml);
+        docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });
+      }
+    }
     const mammoth = require('mammoth');
-    const converted = await mammoth.convertToHtml({ buffer });
+    const converted = await mammoth.convertToHtml({ buffer: docxBuffer });
     html = converted.value;
   } else if (ext === '.txt') {
-    html = `<p>${buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\r?\n/g, '<br>')}</p>`;
+    html = \`<p>\${buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\\r?\\n/g, '<br>')}</p>\`;
   } else {
     const source = buffer.toString('utf8');
-    html = source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || source;
+    html = source.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i)?.[1] || source;
   }
-  return { canceled: false, html, filePath };
+  return { canceled: false, html, filePath, metadata };
 });
 
 ipcMain.handle('recovery:save', async (_e, html) => {
@@ -110,6 +186,16 @@ ipcMain.handle('recovery:save', async (_e, html) => {
 ipcMain.handle('recovery:load', async () => {
   try { return await fs.readFile(path.join(app.getPath('userData'), 'recovery.html'), 'utf8'); }
   catch { return null; }
+});
+
+ipcMain.handle('system:list-fonts', async () => {
+  try {
+    const fonts = await getFonts({ disableQuoting: true });
+    return [...new Set(fonts.map(font => String(font).replace(/^["']|["']$/g, '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    return { error: error.message, fonts: ['Arial', 'Calibri', 'Cambria', 'Courier New', 'Georgia', 'Times New Roman', 'Verdana'] };
+  }
 });
 ipcMain.handle('proofing:set-language', async (_e, language) => {
   if (!['en-GB', 'en-US'].includes(language)) throw new Error('Unsupported proofing language');

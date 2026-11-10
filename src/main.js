@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session } = require('electron');
 const fs = require('fs/promises');
 const path = require('path');
 
@@ -13,8 +13,42 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, 'index.html'));
+  win.webContents.on('context-menu', (_event, params) => {
+    const template = [];
+    const flags = params.editFlags || {};
+    if (params.misspelledWord) {
+      const suggestions = (params.dictionarySuggestions || []).slice(0, 6);
+      if (suggestions.length) {
+        for (const suggestion of suggestions) {
+          template.push({ label: suggestion, click: () => win.webContents.replaceMisspelling(suggestion) });
+        }
+      } else {
+        template.push({ label: 'No spelling suggestions', enabled: false });
+      }
+      template.push({ type: 'separator' });
+      template.push({
+        label: 'Add to dictionary',
+        click: () => win.webContents.session.addWordToSpellCheckerDictionary(params.misspelledWord)
+      });
+    }
+    if (flags.canUndo) template.push({ role: 'undo' });
+    if (flags.canRedo) template.push({ role: 'redo' });
+    if (flags.canCut || flags.canCopy || flags.canPaste) {
+      if (template.length) template.push({ type: 'separator' });
+      if (flags.canCut) template.push({ role: 'cut' });
+      if (flags.canCopy) template.push({ role: 'copy' });
+      if (flags.canPaste) template.push({ role: 'paste' });
+    }
+    if (flags.canSelectAll) {
+      if (template.length) template.push({ type: 'separator' });
+      template.push({ role: 'selectAll' });
+    }
+    if (template.length) Menu.buildFromTemplate(template).popup({ window: win });
+  });
 }
 app.whenReady().then(() => {
+  session.defaultSession.setSpellCheckerEnabled(true);
+  session.defaultSession.setSpellCheckerLanguages(['en-GB']);
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
@@ -76,6 +110,14 @@ ipcMain.handle('recovery:save', async (_e, html) => {
 ipcMain.handle('recovery:load', async () => {
   try { return await fs.readFile(path.join(app.getPath('userData'), 'recovery.html'), 'utf8'); }
   catch { return null; }
+});
+ipcMain.handle('proofing:set-language', async (_e, language) => {
+  if (!['en-GB', 'en-US'].includes(language)) throw new Error('Unsupported proofing language');
+  session.defaultSession.setSpellCheckerLanguages([language]);
+  return {
+    language,
+    dictionaryAvailable: session.defaultSession.availableSpellCheckerLanguages.includes(language)
+  };
 });
 ipcMain.handle('document:print-pdf', async (_e, html) => {
   const { BrowserWindow } = require('electron');

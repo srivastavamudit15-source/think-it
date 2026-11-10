@@ -110,3 +110,20 @@
 .editor-stage::-webkit-scrollbar { width: 13px; height: 13px; }
 .editor-stage::-webkit-scrollbar-thumb { background: #c4cbd5; border: 3px solid #f1f3f6; border-radius: 10px; }
 .editor-stage::-webkit-scrollbar-thumb:hover { background: #9da8b8; }
+
+/* Keep the primary ribbon tabs aligned to the left edge. */
+.tabs { padding-left: 14px; }
+
+/* Home ribbon proofing controls. */
+.proofing-panel { min-width: 270px; }
+.proofing-tools { gap: 7px; }
+.proofing-tools .select-label select { min-width: 132px; }
+.proofing-tools .ribbon-tool { min-width: 66px; }
+.proofing-note { color:#647084; font-size:12px; line-height:1.4; margin:0 0 12px; }
+.grammar-item { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-top:1px solid #e7ebf1; }
+.grammar-item-copy { min-width:0; }
+.grammar-item-message { color:#596577; margin-bottom:4px; }
+.grammar-item-example { color:#20242b; overflow-wrap:anywhere; }
+.grammar-item-example strong { color:#185abd; }
+.grammar-fix { flex:0 0 auto; border:1px solid #c8d5e8; color:#185abd; background:#f7faff; }
+.grammar-empty { padding:14px; background:#f5f8fc; border-radius:5px; color:#334155; }

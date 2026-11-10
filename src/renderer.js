@@ -1,6 +1,6 @@
 const editor=document.getElementById('editor');
 const $=id=>document.getElementById(id);
-let currentPath=null,dirty=false,zoom=100,modalAction=null,autosaveTimer;
+let currentPath=null,dirty=false,zoom=100,modalAction=null,autosaveTimer,proofingLanguage='en-GB';
 let lastEditorRange=null;
 function rememberEditorSelection(){
   const selection=window.getSelection();
@@ -29,8 +29,153 @@ const setDirty=()=>{dirty=true;$('savedState').textContent='Unsaved changes';cle
 const exec=(cmd,value=null)=>{restoreEditorSelection();document.execCommand(cmd,false,value);setDirty();rememberEditorSelection();};
 const fullHtml=()=>`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}</style></head><body>${editor.innerHTML}</body></html>`;
 function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;$('pageStatus').textContent=`Page ${Math.max(1,Math.ceil(editor.scrollHeight/1056))} of ${Math.max(1,Math.ceil(editor.scrollHeight/1056))}`;}
-function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.remove('hidden');modalAction=action;}
+function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalApply').style.display='';$('modalApply').textContent='Apply';$('modalCancel').textContent='Cancel';$('modal').classList.remove('hidden');modalAction=action;}
 function closeModal(){$('modal').classList.add('hidden');modalAction=null;}
+const regionalSpellings = {
+  'en-GB': {
+    color:'colour', colors:'colours', favorite:'favourite', favorites:'favourites',
+    organize:'organise', organizes:'organises', organized:'organised', organizing:'organising',
+    organization:'organisation', organizations:'organisations', center:'centre', centers:'centres',
+    centered:'centred', centering:'centring', analyze:'analyse', analyzed:'analysed',
+    analyzing:'analysing', traveling:'travelling', traveled:'travelled',
+    canceled:'cancelled', canceling:'cancelling', defense:'defence', gray:'grey'
+  },
+  'en-US': {
+    colour:'color', colours:'colors', favourite:'favorite', favourites:'favorites',
+    organise:'organize', organises:'organizes', organised:'organized', organising:'organizing',
+    organisation:'organization', organisations:'organizations', centre:'center', centres:'centers',
+    centred:'centered', centring:'centering', analyse:'analyze', analysed:'analyzed',
+    analysing:'analyzing', travelling:'traveling', travelled:'traveled',
+    cancelled:'canceled', cancelling:'canceling', defence:'defense', grey:'gray'
+  }
+};
+function preserveWordCase(source, replacement) {
+  if (source === source.toUpperCase()) return replacement.toUpperCase();
+  if (source[0] && source[0] === source[0].toUpperCase()) return replacement[0].toUpperCase() + replacement.slice(1);
+  return replacement;
+}
+function findGrammarIssues() {
+  const issues = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const rules = [
+    { pattern: /\balot\b/gi, message: '“Alot” is normally written as two words.', replace: () => 'a lot' },
+    { pattern: /\b(could|should|would)\s+of\b/gi, message: 'Use “have” rather than “of” in this verb phrase.', replace: match => preserveWordCase(match[1], 'have') },
+    {
+      pattern: /\b(he|she|it)\s+(are|were|have|do)\b/gi,
+      message: 'Check subject–verb agreement.',
+      replace: match => {
+        const forms = { are:'is', were:'was', have:'has', do:'does' };
+        return preserveWordCase(match[1], match[1]) + ' ' + preserveWordCase(match[2], forms[match[2].toLowerCase()]);
+      }
+    },
+    { pattern: /\b(he|she|it)\s+don't\b/gi, message: 'Use “doesn’t” with he, she or it.', replace: match => preserveWordCase(match[1], match[1]) + ' ' + preserveWordCase(match[0].split(/\s+/)[1], "doesn't") },
+    { pattern: /\b(i|you|we|they)\s+doesn't\b/gi, message: 'Use “don’t” with I, you, we or they.', replace: match => preserveWordCase(match[1], match[1]) + ' ' + preserveWordCase(match[0].split(/\s+/)[1], "don't") },
+    { pattern: /\b([a-z]+)(\s+)\1\b/gi, message: 'The same word appears twice in succession.', skip: match => ['had','that'].includes(match[1].toLowerCase()), replace: match => match[1] },
+    { pattern: /([.!?]\s+)([a-z])/g, message: 'Consider capitalising the first letter of this sentence.', replace: match => match[1] + match[2].toUpperCase() },
+    { pattern: / {2,}/g, message: 'There are multiple consecutive spaces.', replace: () => ' ' }
+  ];
+  const variants = regionalSpellings[proofingLanguage] || regionalSpellings['en-GB'];
+  const variantKeys = Object.keys(variants).sort((a,b) => b.length-a.length);
+  const variantPattern = new RegExp('\\b(' + variantKeys.join('|') + ')\\b', 'gi');
+  rules.push({
+    pattern: variantPattern,
+    message: proofingLanguage === 'en-GB'
+      ? 'This is the US spelling. The selected language is British English.'
+      : 'This is the British spelling. The selected language is US English.',
+    replace: match => preserveWordCase(match[0], variants[match[0].toLowerCase()])
+  });
+  for (const node of nodes) {
+    const value = node.nodeValue || '';
+    for (const rule of rules) {
+      const pattern = new RegExp(rule.pattern.source, rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g');
+      let match;
+      while ((match = pattern.exec(value)) !== null) {
+        if (rule.skip && rule.skip(match)) continue;
+        const replacement = rule.replace(match);
+        if (!replacement || replacement.toLowerCase() === match[0].toLowerCase()) continue;
+        issues.push({ node, index:match.index, length:match[0].length, found:match[0], replacement, message:rule.message });
+        if (!match[0].length) pattern.lastIndex++;
+      }
+    }
+  }
+  return issues;
+}
+function showGrammarReview() {
+  const issues = findGrammarIssues();
+  showModal('Grammar & Style review', '', () => {});
+  $('modalApply').style.display = 'none';
+  $('modalCancel').textContent = 'Close';
+  const body = $('modalBody');
+  const note = document.createElement('p');
+  note.className = 'proofing-note';
+  note.textContent = 'Basic local checks for common wording, agreement, repeated words and British/US spelling. Review each suggestion before applying it.';
+  body.appendChild(note);
+  const spellNote = document.createElement('p');
+  spellNote.className = 'proofing-note';
+  spellNote.textContent = 'For spelling suggestions, right-click an underlined word in the document.';
+  body.appendChild(spellNote);
+  if (!issues.length) {
+    const empty = document.createElement('div');
+    empty.className = 'grammar-empty';
+    empty.textContent = 'No issues were found by the basic grammar and regional spelling checks.';
+    body.appendChild(empty);
+    return;
+  }
+  const summary = document.createElement('p');
+  summary.textContent = issues.length + ' suggestion(s) found.';
+  body.appendChild(summary);
+  issues.slice(0, 60).forEach(issue => {
+    const row = document.createElement('div');
+    row.className = 'grammar-item';
+    const copy = document.createElement('div');
+    copy.className = 'grammar-item-copy';
+    const message = document.createElement('div');
+    message.className = 'grammar-item-message';
+    message.textContent = issue.message;
+    const example = document.createElement('div');
+    example.className = 'grammar-item-example';
+    example.textContent = issue.found + '  →  ' + issue.replacement;
+    copy.append(message, example);
+    const fix = document.createElement('button');
+    fix.className = 'grammar-fix';
+    fix.textContent = 'Fix';
+    fix.onclick = () => {
+      if (!issue.node.isConnected) { showGrammarReview(); return; }
+      const current = issue.node.nodeValue || '';
+      if (current.slice(issue.index, issue.index + issue.length) !== issue.found) { showGrammarReview(); return; }
+      issue.node.nodeValue = current.slice(0, issue.index) + issue.replacement + current.slice(issue.index + issue.length);
+      setDirty();
+      showGrammarReview();
+    };
+    row.append(copy, fix);
+    body.appendChild(row);
+  });
+  if (issues.length > 60) {
+    const more = document.createElement('p');
+    more.className = 'proofing-note';
+    more.textContent = 'Showing the first 60 suggestions. Apply corrections and run the check again to review further items.';
+    body.appendChild(more);
+  }
+}
+async function setProofingLanguage(language) {
+  proofingLanguage = language === 'en-US' ? 'en-US' : 'en-GB';
+  try { localStorage.setItem('thinkit-proofing-language', proofingLanguage); } catch {}
+  document.documentElement.lang = proofingLanguage;
+  editor.lang = proofingLanguage;
+  $('proofingLanguage').value = proofingLanguage;
+  $('languageStatus').textContent = proofingLanguage === 'en-GB' ? 'English (UK)' : 'English (US)';
+  try {
+    const result = await window.wordforge.setProofingLanguage(proofingLanguage);
+    $('languageStatus').title = result.dictionaryAvailable
+      ? 'Spelling dictionary available'
+      : 'The selected spelling dictionary may need to download on first use';
+  } catch (error) {
+    $('languageStatus').title = 'Could not change the spelling dictionary: ' + error.message;
+  }
+}
+
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));document.querySelectorAll('.ribbon-content').forEach(x=>x.classList.add('hidden'));$('ribbon-'+t.dataset.tab).classList.remove('hidden');}));
 document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>exec(b.dataset.cmd)));
 $('fontFamily').onchange=e=>exec('fontName',e.target.value);
@@ -60,7 +205,9 @@ $('orientation').onchange=e=>{editor.style.width=e.target.value==='landscape'?'1
 $('paperSize').onchange=e=>{editor.style.width=e.target.value==='Letter'?'816px':'816px';setDirty();};
 $('columnsBtn').onclick=()=>{editor.style.columnCount='2';editor.style.columnGap='36px';setDirty();};$('oneColumnBtn').onclick=()=>{editor.style.columnCount='1';setDirty();};
 $('findBtn').onclick=()=>showModal('Find and replace','<label>Find</label><input id="findText"><label>Replace with</label><input id="replaceText">',()=>{const a=$('findText').value,b=$('replaceText').value;if(!a)return;const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(n=>{if(n.nodeValue.includes(a))n.nodeValue=n.nodeValue.split(a).join(b);});setDirty();});
-$('spellBtn').onclick=()=>{editor.focus();editor.spellcheck=true;alert('Spellcheck is enabled. Misspellings are underlined by the system spellchecker where available.');};
+$('spellBtn').onclick=()=>{editor.focus();editor.spellcheck=true;alert('Spelling is enabled for '+(proofingLanguage==='en-GB'?'British English':'US English')+'. Right-click an underlined word to view suggestions or add it to your dictionary.');};
+$('grammarBtn').onclick=showGrammarReview;
+$('proofingLanguage').onchange=e=>setProofingLanguage(e.target.value);
 $('wordCountBtn').onclick=()=>alert(`${(editor.innerText.trim().match(/\S+/g)||[]).length} words\n${editor.innerText.length} characters`);
 $('commentBtn').onclick=()=>{const note=prompt('Enter comment');if(note)exec('insertHTML',`<span title="Comment: ${note.replace(/"/g,'&quot;')}" style="background:#fff2a8;border-bottom:2px solid #e4ad21">${window.getSelection().toString()||'[comment]'}</span>`);};
 $('zoomIn').onclick=()=>setZoom(zoom+10);$('zoomOut').onclick=()=>setZoom(zoom-10);$('zoomRange').oninput=e=>setZoom(+e.target.value);
@@ -71,7 +218,7 @@ $('navSearch').oninput=e=>{const q=e.target.value.toLowerCase();$('navResults').
 $('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modalApply').onclick=()=>{if(modalAction)modalAction();closeModal();};
 editor.addEventListener('input',setDirty);editor.addEventListener('keyup',updateStats);
 window.addEventListener('beforeunload',()=>{if(dirty)window.wordforge.saveRecovery(editor.innerHTML);});
-(async()=>{const recovery=await window.wordforge.loadRecovery();if(recovery&&confirm('A recovery copy is available. Restore it?')){editor.innerHTML=recovery;setDirty();}updateStats();})();
+(async()=>{let savedLanguage='en-GB';try{savedLanguage=localStorage.getItem('thinkit-proofing-language')||'en-GB';}catch{}await setProofingLanguage(savedLanguage);updateStats();})();
 /* Reliable keyboard entry and shortcuts for the document canvas. */
 editor.addEventListener('mousedown',()=>{ if(document.activeElement!==editor) editor.focus(); });
 editor.addEventListener('focus',()=>{ editor.classList.add('editor-focused'); });

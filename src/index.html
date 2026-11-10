@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Think@IT Spreadsheet</title><link rel="stylesheet" href="styles.css">
@@ -28,6 +28,23 @@
     </div><small>Quick access</small>
   </div>
   <div class="ribbon-content" id="ribbon-home">
+    <div class="ribbon-panel proofing-panel">
+      <div class="toolrow proofing-tools">
+        <label class="select-label">Proofing language
+          <select id="proofingLanguage" title="Choose the spelling and proofing language">
+            <option value="en-GB" selected>British English</option>
+            <option value="en-US">US English</option>
+          </select>
+        </label>
+        <button class="ribbon-tool" id="spellBtn" title="Check spelling. Right-click an underlined word for suggestions." aria-label="Spelling">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 12 9 17 20 6"/><path d="M4 4h7M4 20h16"/></svg><span>Spelling</span>
+        </button>
+        <button class="ribbon-tool" id="grammarBtn" title="Review common grammar and regional spelling patterns" aria-label="Grammar and style">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 10h11M4 15h8"/><path d="m15 17 2 2 4-5"/></svg><span>Grammar &amp; Style</span>
+        </button>
+      </div>
+      <small>Proofing</small>
+    </div>
     <div class="ribbon-panel">
       <div class="toolrow"><label class="select-label">Style<select id="styleSelect" title="Paragraph style"><option value="p">Normal</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select></label></div><small>Styles</small>
     </div>
@@ -95,10 +112,9 @@
   </div>
   <div class="ribbon-content hidden" id="ribbon-review">
     <div class="ribbon-panel"><div class="toolrow">
-      <button class="ribbon-tool" id="spellBtn" title="Spellcheck"><svg class="ico" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg><span>Spellcheck</span></button>
       <button class="ribbon-tool" id="wordCountBtn" title="Word count"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h13"/></svg><span>Word count</span></button>
       <button class="ribbon-tool" id="commentBtn" title="Add comment"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/><path d="M8 9h8M8 13h5"/></svg><span>Comment</span></button>
-    </div><small>Proofing</small></div>
+    </div><small>Review</small></div>
   </div>
   <div class="ribbon-content hidden" id="ribbon-view">
     <div class="ribbon-panel"><div class="toolrow">
@@ -117,12 +133,12 @@
   <aside id="navigation" class="navigation hidden"><div class="nav-head">Navigation <button id="closeNav" title="Close navigation">×</button></div><input id="navSearch" placeholder="Search document"><div id="navResults"></div></aside>
   <main class="editor-stage" id="editorStage">
     <div class="ruler" id="ruler"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-    <article id="editor" contenteditable="true" spellcheck="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="Document editor" autofocus>
+    <article id="editor" lang="en-GB" contenteditable="true" spellcheck="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="Document editor" autofocus>
       <h1>Welcome to Think@IT Spreadsheet</h1><p>Your document starts here. Click anywhere in this page and start typing. Use the ribbon above to format your text and insert tables, pictures, links and page elements.</p><p>Your work is saved locally as you edit. Use <b>Save</b> to create a DOCX document.</p>
     </article>
   </main>
 </div>
-<footer class="statusbar"><div><span id="pageStatus">Page 1 of 1</span><span id="wordStatus">0 words</span><span id="charStatus">0 characters</span></div><div><span>English (Australia)</span><span>Accessibility: Review</span><input type="range" id="zoomRange" min="60" max="160" value="100" aria-label="Zoom level"><span id="zoomFooter">100%</span></div></footer>
+<footer class="statusbar"><div><span id="pageStatus">Page 1 of 1</span><span id="wordStatus">0 words</span><span id="charStatus">0 characters</span></div><div><span id="languageStatus">English (UK)</span><span>Accessibility: Review</span><input type="range" id="zoomRange" min="60" max="160" value="100" aria-label="Zoom level"><span id="zoomFooter">100%</span></div></footer>
 <div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-title"><strong id="modalTitle">Find and replace</strong><button id="modalClose" title="Close">×</button></div><div id="modalBody"></div><div class="modal-actions"><button id="modalCancel">Cancel</button><button class="primary" id="modalApply">Apply</button></div></div></div>
 <script src="renderer.js"></script>
 </body>

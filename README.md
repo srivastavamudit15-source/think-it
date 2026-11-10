@@ -12,7 +12,9 @@ Think@IT Spreadsheet is a Windows desktop word processor built with Electron.
 - Save as DOCX or HTML
 - Export to PDF, print, find/replace, word count and spellcheck
 - Zoom, focus mode, navigation search and page setup controls
-- Automatic local recovery copy
+- Built-in spelling support for British English (en-GB) and US English (en-US), with right-click suggestions where dictionaries are available
+- Basic local Grammar & Style review for common patterns and regional spelling differences
+- Automatic local recovery copy (no startup restore prompt)
 
 ## Build the Windows installer
 

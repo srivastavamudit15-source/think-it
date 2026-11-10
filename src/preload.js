@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('wordforge', {
   open: () => ipcRenderer.invoke('document:open'),
   saveRecovery: (html) => ipcRenderer.invoke('recovery:save', html),
   loadRecovery: () => ipcRenderer.invoke('recovery:load'),
+  setProofingLanguage: (language) => ipcRenderer.invoke('proofing:set-language', language),
   printPdf: (html) => ipcRenderer.invoke('document:print-pdf', html),
   showFile: (filePath) => ipcRenderer.invoke('app:show-file', filePath)
 });

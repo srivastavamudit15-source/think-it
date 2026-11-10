@@ -26,6 +26,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate JavaScript source syntax
+        run: |
+          node --check src/main.js
+          node --check src/preload.js
+          node --check src/renderer.js
+
       - name: Install application and build dependencies
         run: npm install --no-audit --no-fund
 

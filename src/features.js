@@ -143,15 +143,16 @@
     const entries=sortedReferences().map(ref=>'<p class="thinkit-bibliography-entry">'+formatReference(ref)+'</p>').join('');
     exec('insertHTML','<div class="thinkit-generated-field" data-thinkit-generated-field="bibliography" contenteditable="false"><h2 class="thinkit-field-title">'+title+'</h2>'+(entries||'<p>No sources have been added.</p>')+'</div><p><br></p>');
   }
+  function headingNodes() { return Array.from(editor.querySelectorAll('h1,h2,h3')).filter(node=>!node.closest('.thinkit-generated-field')); }
   function assignHeadingIds() {
-    let i=0;document.querySelectorAll('#editor h1,#editor h2,#editor h3').forEach(node=>{if(!node.id)node.id='thinkit-heading-'+(++i);});
+    let i=0;headingNodes().forEach(node=>{if(!node.id)node.id='thinkit-heading-'+(++i);});
   }
   function generatedField(type) {
     assignHeadingIds();
     let title='', entries=[];
     if(type==='toc') {
       title='Table of Contents';
-      entries=Array.from(document.querySelectorAll('#editor h1,#editor h2,#editor h3')).map(node=>{
+      entries=headingNodes().map(node=>{
         const level=Number(node.tagName.slice(1));
         return '<p class="thinkit-toc-entry level-'+level+'"><a href="#'+esc(node.id)+'">'+esc(node.innerText.trim())+'</a></p>';
       });
@@ -192,6 +193,11 @@
       setDirty();refreshGeneratedFields(false);
     });
   }
+  function updateHeaderFooterPreview() {
+    const header=byId('headerPreview'),footer=byId('footerPreview');
+    if(header)header.innerHTML=headerHtml||'';
+    if(footer)footer.innerHTML=(footerHtml||'')+(showPageNumber?'<div class="page-number-preview">Automatic page number in Word export</div>':'');
+  }
   function editHeaderFooter(kind) {
     const isHeader=kind==='header',label=isHeader?'Header':'Footer',current=isHeader?headerHtml:footerHtml;
     const markup='<p class="hf-note">This is the document’s default '+label.toLowerCase()+' and will repeat on every page in the exported Word document.</p>'+
@@ -201,7 +207,7 @@
     showModal('Edit '+label,markup,()=>{
       const value=byId('hfEditor').innerHTML.trim();
       if(isHeader)headerHtml=value;else footerHtml=value;
-      setDirty();
+      updateHeaderFooterPreview();setDirty();
     });
     byId('modal').classList.add('modal-wide');
     document.querySelectorAll('[data-hf-cmd]').forEach(b=>b.onclick=()=>{byId('hfEditor').focus();document.execCommand(b.dataset.hfCmd,false,null);});
@@ -254,7 +260,7 @@
   function resetDocument() {
     headerHtml='';footerHtml='';showPageNumber=false;citationStyle='apa7';
     byId('citationStyle').value='apa7';
-    byId('pageNoBtn').classList.remove('primary');
+    byId('pageNoBtn').classList.remove('primary');updateHeaderFooterPreview();
   }
   function applyDocumentMeta(meta) {
     if(meta) {
@@ -266,7 +272,7 @@
     }
     byId('citationStyle').value=citationStyle;
     byId('pageNoBtn').classList.toggle('primary',showPageNumber);
-    restoreImportedMarkup();
+    restoreImportedMarkup();updateHeaderFooterPreview();
     refreshGeneratedFields(false);
   }
   function initialise() {
@@ -283,9 +289,11 @@
     byId('updateFieldsBtn').onclick=()=>refreshGeneratedFields();
     byId('headerBtn').onclick=()=>editHeaderFooter('header');
     byId('footerBtn').onclick=()=>editHeaderFooter('footer');
+    byId('headerPreview').ondblclick=()=>editHeaderFooter('header');
+    byId('footerPreview').ondblclick=()=>editHeaderFooter('footer');
     byId('pageNoBtn').onclick=()=>{
       showPageNumber=!showPageNumber;byId('pageNoBtn').classList.toggle('primary',showPageNumber);
-      setDirty();alert(showPageNumber?'Automatic page numbering will be added to the Word footer.':'Automatic page numbering is disabled.');
+      updateHeaderFooterPreview();setDirty();alert(showPageNumber?'Automatic page numbering will be added to the Word footer.':'Automatic page numbering is disabled.');
     };
     populateFonts();
   }

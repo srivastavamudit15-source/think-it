@@ -1,8 +1,32 @@
 const editor=document.getElementById('editor');
 const $=id=>document.getElementById(id);
 let currentPath=null,dirty=false,zoom=100,modalAction=null,autosaveTimer;
+let lastEditorRange=null;
+function rememberEditorSelection(){
+  const selection=window.getSelection();
+  if(selection&&selection.rangeCount&&editor.contains(selection.anchorNode)&&editor.contains(selection.focusNode)){
+    lastEditorRange=selection.getRangeAt(0).cloneRange();
+  }
+}
+function restoreEditorSelection(){
+  editor.focus({preventScroll:true});
+  const selection=window.getSelection();
+  if(lastEditorRange&&editor.contains(lastEditorRange.startContainer)&&editor.contains(lastEditorRange.endContainer)){
+    selection.removeAllRanges();
+    selection.addRange(lastEditorRange);
+  }else{
+    const range=document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+}
+document.addEventListener('selectionchange',rememberEditorSelection);
+editor.addEventListener('mouseup',rememberEditorSelection);
+editor.addEventListener('keyup',rememberEditorSelection);
 const setDirty=()=>{dirty=true;$('savedState').textContent='Unsaved changes';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(async()=>{await window.wordforge.saveRecovery(editor.innerHTML);$('savedState').textContent='Recovery saved';},900);updateStats();};
-const exec=(cmd,value=null)=>{editor.focus();document.execCommand(cmd,false,value);setDirty();};
+const exec=(cmd,value=null)=>{restoreEditorSelection();document.execCommand(cmd,false,value);setDirty();rememberEditorSelection();};
 const fullHtml=()=>`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}</style></head><body>${editor.innerHTML}</body></html>`;
 function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;$('pageStatus').textContent=`Page ${Math.max(1,Math.ceil(editor.scrollHeight/1056))} of ${Math.max(1,Math.ceil(editor.scrollHeight/1056))}`;}
 function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.remove('hidden');modalAction=action;}
@@ -10,7 +34,7 @@ function closeModal(){$('modal').classList.add('hidden');modalAction=null;}
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));document.querySelectorAll('.ribbon-content').forEach(x=>x.classList.add('hidden'));$('ribbon-'+t.dataset.tab).classList.remove('hidden');}));
 document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>exec(b.dataset.cmd)));
 $('fontFamily').onchange=e=>exec('fontName',e.target.value);
-$('fontSize').onchange=e=>{editor.focus();document.execCommand('fontSize',false,'7');editor.querySelectorAll('font[size="7"]').forEach(n=>{n.removeAttribute('size');n.style.fontSize=e.target.value+'pt';});setDirty();};
+$('fontSize').onchange=e=>{restoreEditorSelection();document.execCommand('fontSize',false,'7');editor.querySelectorAll('font[size="7"]').forEach(n=>{n.removeAttribute('size');n.style.fontSize=e.target.value+'pt';});setDirty();};
 $('fontColor').oninput=e=>exec('foreColor',e.target.value);
 $('highlightColor').oninput=e=>exec('hiliteColor',e.target.value);
 $('styleSelect').onchange=e=>exec('formatBlock',e.target.value);
@@ -48,3 +72,68 @@ $('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modalA
 editor.addEventListener('input',setDirty);editor.addEventListener('keyup',updateStats);
 window.addEventListener('beforeunload',()=>{if(dirty)window.wordforge.saveRecovery(editor.innerHTML);});
 (async()=>{const recovery=await window.wordforge.loadRecovery();if(recovery&&confirm('A recovery copy is available. Restore it?')){editor.innerHTML=recovery;setDirty();}updateStats();})();
+/* Reliable keyboard entry and shortcuts for the document canvas. */
+editor.addEventListener('mousedown',()=>{ if(document.activeElement!==editor) editor.focus(); });
+editor.addEventListener('focus',()=>{ editor.classList.add('editor-focused'); });
+editor.addEventListener('blur',()=>{ editor.classList.remove('editor-focused'); rememberEditorSelection(); });
+editor.addEventListener('keydown',event=>{
+  if(event.key==='Tab'){
+    event.preventDefault();
+    document.execCommand('insertText',false,'\u0009');
+    setDirty();
+    return;
+  }
+  if(!(event.ctrlKey||event.metaKey)) return;
+  const key=event.key.toLowerCase();
+  const commands={b:'bold',i:'italic',u:'underline'};
+  if(commands[key]){
+    event.preventDefault();
+    document.execCommand(commands[key],false,null);
+    setDirty();
+  }else if(key==='s'){
+    event.preventDefault();
+    $('saveBtn').click();
+  }else if(key==='o'){
+    event.preventDefault();
+    $('openBtn').click();
+  }else if(key==='n'){
+    event.preventDefault();
+    $('newBtn').click();
+  }
+});
+document.addEventListener('keydown',event=>{
+  const modalOpen=!$('modal').classList.contains('hidden');
+  if(modalOpen) return;
+  const active=document.activeElement;
+  const editorAreaHasFocus=active===document.body||active===document.documentElement||active===$('editorStage');
+  if(!editorAreaHasFocus) return;
+  if(event.ctrlKey||event.metaKey||event.altKey) return;
+  if(event.key.length===1){
+    event.preventDefault();
+    restoreEditorSelection();
+    document.execCommand('insertText',false,event.key);
+    setDirty();
+    rememberEditorSelection();
+  }else if(event.key==='Enter'){
+    event.preventDefault();
+    restoreEditorSelection();
+    document.execCommand('insertParagraph',false,null);
+    setDirty();
+    rememberEditorSelection();
+  }
+});
+window.addEventListener('focus',()=>{ if(document.activeElement===document.body) editor.focus({preventScroll:true}); });
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    if(document.activeElement===document.body){
+      editor.focus();
+      const range=document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      rememberEditorSelection();
+    }
+  },120);
+});

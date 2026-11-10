@@ -19,3 +19,94 @@
   min-height: 1056px;
   margin-bottom: 48px;
 }
+
+
+/* Ribbon icons and labelled controls */
+.ico {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+}
+.action-btn .ico { width: 17px; height: 17px; }
+.ribbon-tool {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  white-space: nowrap;
+  line-height: 1.05;
+  font-size: 10px;
+}
+.ribbon-tool:hover {
+  background: #edf3fc;
+  border-color: #cbd9ec;
+}
+.ribbon-tool .ico { width: 19px; height: 19px; }
+.ribbon-tool.compact { min-width: 40px; padding-left: 3px; padding-right: 3px; }
+.select-label {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  justify-content: center;
+  gap: 2px !important;
+  color: #657184;
+  font-size: 10px;
+  line-height: 1.1;
+}
+.select-label select { color: #252b35; min-width: 82px; }
+.zoom-label { min-width: 40px; text-align: center; font-weight: 600; color: #4d5664; }
+
+/* Keep the full document reachable in the editor viewport. */
+.workspace {
+  height: calc(100vh - 230px);
+  min-height: 0;
+  overflow: hidden;
+}
+.editor-stage {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+#editor {
+  display: block;
+  flex: 0 0 auto;
+  align-self: center;
+  height: auto;
+  min-height: 1056px;
+  margin: 0 auto 56px;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: #185abd;
+}
+#editor:focus {
+  outline: none;
+  box-shadow: 0 2px 15px #25334a30;
+}
+#editor.editor-focused { caret-color: #185abd; }
+.editor-stage::-webkit-scrollbar { width: 13px; height: 13px; }
+.editor-stage::-webkit-scrollbar-thumb { background: #c4cbd5; border: 3px solid #f1f3f6; border-radius: 10px; }
+.editor-stage::-webkit-scrollbar-thumb:hover { background: #9da8b8; }

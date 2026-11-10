@@ -110,7 +110,7 @@ ipcMain.handle('document:save', async (_e, payload) => {
   const ext = format === 'html' ? 'html' : 'docx';
   const result = await dialog.showSaveDialog(win, {
     title: 'Save document',
-    defaultPath: suggestedName || \`Document.\${ext}\`,
+    defaultPath: suggestedName || ('Document.' + ext),
     filters: format === 'html'
       ? [{ name: 'Web document', extensions: ['html'] }]
       : [{ name: 'Word document', extensions: ['docx'] }]

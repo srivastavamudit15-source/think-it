@@ -239,9 +239,9 @@
   function restoreImportedMarkup() {
     Array.from(editor.querySelectorAll('p')).forEach(node=>{
       const text=node.innerText.trim();
-      const field=text.match(/^\\[\\[THINKIT_FIELD_(toc|tables|figures|charts)\\]\\]$/);
+      const field=text.match(/^\[\[THINKIT_FIELD_(toc|tables|figures|charts)\]\]$/);
       if(field){node.outerHTML=generatedField(field[1]);return;}
-      const caption=text.match(/^(Table|Figure|Chart)\\s+(\\d+)\\.\\s*(.*)$/);
+      const caption=text.match(/^(Table|Figure|Chart)\s+(\d+)\.\s*(.*)$/);
       if(caption){
         const type=caption[1],number=caption[2],description=caption[3];
         node.classList.add('thinkit-caption');

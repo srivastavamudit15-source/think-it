@@ -94,7 +94,7 @@ function findGrammarIssues() {
       while ((match = pattern.exec(value)) !== null) {
         if (rule.skip && rule.skip(match)) continue;
         const replacement = rule.replace(match);
-        if (!replacement || replacement.toLowerCase() === match[0].toLowerCase()) continue;
+        if (!replacement || replacement === match[0]) continue;
         issues.push({ node, index:match.index, length:match[0].length, found:match[0], replacement, message:rule.message });
         if (!match[0].length) pattern.lastIndex++;
       }

@@ -236,13 +236,37 @@
     return '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}p.thinkit-caption{text-align:center}h1{mso-outline-level:1}h2{mso-outline-level:2}h3{mso-outline-level:3}</style></head><body>'+clone.innerHTML+'</body></html>';
   }
   function getDocumentMeta(){return {references,citationStyle,headerHtml,footerHtml,showPageNumber};}
+  function restoreImportedMarkup() {
+    Array.from(editor.querySelectorAll('p')).forEach(node=>{
+      const text=node.innerText.trim();
+      const field=text.match(/^\\[\\[THINKIT_FIELD_(toc|tables|figures|charts)\\]\\]$/);
+      if(field){node.outerHTML=generatedField(field[1]);return;}
+      const caption=text.match(/^(Table|Figure|Chart)\\s+(\\d+)\\.\\s*(.*)$/);
+      if(caption){
+        const type=caption[1],number=caption[2],description=caption[3];
+        node.classList.add('thinkit-caption');
+        node.dataset.captionType=type;
+        if(!node.id)node.id='thinkit-caption-'+type.toLowerCase()+'-'+number+'-'+Date.now().toString(36);
+        node.innerHTML='<span class="thinkit-caption-label">'+type+' </span><span data-thinkit-sequence="'+type+'" data-thinkit-number="'+number+'">'+number+'</span>. '+esc(description);
+      }
+    });
+  }
+  function resetDocument() {
+    headerHtml='';footerHtml='';showPageNumber=false;citationStyle='apa7';
+    byId('citationStyle').value='apa7';
+    byId('pageNoBtn').classList.remove('primary');
+  }
   function applyDocumentMeta(meta) {
-    if(!meta)return;
-    if(Array.isArray(meta.references)){references=meta.references;saveLibrary();}
-    citationStyle=meta.citationStyle==='harvard'?'harvard':'apa7';
+    if(meta) {
+      if(Array.isArray(meta.references)){references=meta.references;saveLibrary();}
+      citationStyle=meta.citationStyle==='harvard'?'harvard':'apa7';
+      headerHtml=meta.headerHtml||'';footerHtml=meta.footerHtml||'';showPageNumber=!!meta.showPageNumber;
+    } else {
+      resetDocument();
+    }
     byId('citationStyle').value=citationStyle;
-    headerHtml=meta.headerHtml||'';footerHtml=meta.footerHtml||'';showPageNumber=!!meta.showPageNumber;
     byId('pageNoBtn').classList.toggle('primary',showPageNumber);
+    restoreImportedMarkup();
     refreshGeneratedFields(false);
   }
   function initialise() {
@@ -266,7 +290,7 @@
     populateFonts();
   }
   window.thinkitFeatures={
-    getExportHtml,getDocumentMeta,applyDocumentMeta,
+    getExportHtml,getDocumentMeta,applyDocumentMeta,resetDocument,
     getHeaderHtml:()=>headerHtml,getFooterHtml:()=>footerHtml,getShowPageNumber:()=>showPageNumber
   };
   initialise();

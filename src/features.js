@@ -177,16 +177,17 @@
   }
   function addField(type){exec('insertHTML',generatedField(type));}
   function addCaption() {
+    let selectedTarget=window.getSelection()?.rangeCount?window.getSelection().getRangeAt(0).commonAncestorContainer:null;
+    if(selectedTarget&&selectedTarget.nodeType===Node.TEXT_NODE)selectedTarget=selectedTarget.parentElement;
+    const selectedTable=selectedTarget?.closest?.('#editor table')||null;
+    const selectedImage=selectedTarget?.closest?.('#editor img')||null;
     showModal('Insert caption','<label>Caption type<select id="captionType"><option>Table</option><option>Figure</option><option>Chart</option></select></label><label>Caption text<input id="captionText" placeholder="Describe the table, figure or chart"></label><p class="ref-help">Select a table or image first to position the caption beside it.</p>',()=>{
       const type=byId('captionType').value,text=byId('captionText').value.trim();if(!text)return;
       const n=document.querySelectorAll('#editor .thinkit-caption[data-caption-type="'+type+'"]').length+1;
       const id='thinkit-caption-'+type.toLowerCase()+'-'+n+'-'+Date.now().toString(36);
       const markup='<p class="thinkit-caption" id="'+id+'" data-caption-type="'+type+'"><span class="thinkit-caption-label">'+type+' </span><span data-thinkit-sequence="'+type+'" data-thinkit-number="'+n+'">'+n+'</span>. '+esc(text)+'</p>';
-      let target=window.getSelection()?.rangeCount?window.getSelection().getRangeAt(0).commonAncestorContainer:null;
-      if(target&&target.nodeType===Node.TEXT_NODE)target=target.parentElement;
-      const table=target?.closest?.('#editor table'),image=target?.closest?.('#editor img');
-      if(table)table.insertAdjacentHTML('beforebegin',markup);
-      else if(image)image.insertAdjacentHTML('afterend',markup);
+      if(selectedTable)selectedTable.insertAdjacentHTML('beforebegin',markup);
+      else if(selectedImage)selectedImage.insertAdjacentHTML('afterend',markup);
       else exec('insertHTML',markup+'<p><br></p>');
       setDirty();refreshGeneratedFields(false);
     });

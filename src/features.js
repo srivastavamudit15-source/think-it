@@ -37,7 +37,8 @@
     const link=ref.doi?'https://doi.org/'+String(ref.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i,''):(ref.url||'');
     let result='';
     if(apa) {
-      const start=author+' ('+y+'). ';
+      const dateLabel=(ref.year||'n.d.')+((ref.month||ref.day)&&['web','newspaper'].includes(ref.type)?(ref.month?', '+ref.month:'')+(ref.day?' '+ref.day:''):'');
+      const start=author+' ('+dateLabel+'). ';
       switch(ref.type) {
         case 'book': result=start+'<em>'+t+'</em>'+(ref.edition?' ('+esc(ref.edition)+' ed.)':'')+'. '+esc(ref.publisher)+'.'; break;
         case 'journal': result=start+t+'. <em>'+esc(ref.container)+'</em>'+(ref.volume?', <em>'+esc(ref.volume)+'</em>':'')+(ref.issue?'('+esc(ref.issue)+')':'')+(ref.pages?', '+esc(ref.pages):'')+'.'; break;
@@ -69,7 +70,7 @@
     const fields=[
       ['authors','Authors','full','Separate multiple authors with semicolons; use Surname, Given name.'],
       ['organisation','Organisation / corporate author','full','Use when the author is an organisation.'],
-      ['year','Year','','2024 or n.d.'],['title','Title','full',''],
+      ['year','Year','','2024 or n.d.'],['month','Publication month','','For web pages and newspaper items where available.'],['day','Publication day','','1–31, where available.'],['title','Title','full',''],
       ['container','Journal / book / newspaper title','full',''],
       ['siteName','Website / site name','',''],['publisher','Publisher / university','',''],
       ['editors','Editors (chapter)','',''],['volume','Volume','',''],['issue','Issue','',''],
@@ -124,8 +125,14 @@
   }
   function openManager(){showModal('Reference sources','',()=>{});renderManager();}
   function inText(ref) {
-    const a=surname(ref), y=year(ref);
-    return citationStyle==='apa7'?'('+a+', '+y+')':'('+a+' '+y+')';
+    const people=parseAuthors(ref.authors),y=year(ref);
+    const author=people.length?people.map(x=>x.surname):[ref.organisation||'Unknown author'];
+    if(citationStyle==='apa7') {
+      const label=author.length>2?author[0]+' et al.':author.length===2?author[0]+' & '+author[1]:author[0];
+      return '('+label+', '+y+')';
+    }
+    const label=author.length>2?author[0]+' et al.':author.length===2?author[0]+' and '+author[1]:author[0];
+    return '('+label+' '+y+')';
   }
   function chooseSource(title,callback) {
     if(!references.length){alert('Add at least one source first.');return;}

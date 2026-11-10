@@ -157,3 +157,60 @@
 .hf-toolbar button { border:1px solid #dce2ea; min-width:34px; }
 .hf-note { color:#697587; font-size:12px; line-height:1.4; }
 .modal-wide .modal-card { width:min(760px, calc(100vw - 48px)); }
+
+/* A visible page-sheet with editable header/footer previews; Word export uses repeating section parts. */
+.document-sheet {
+  width: 816px;
+  max-width: 100%;
+  min-height: 1056px;
+  align-self: center;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: 0 2px 12px #25334a20;
+  margin: 0 auto 56px;
+}
+.page-header-preview, .page-footer-preview {
+  flex: 0 0 auto;
+  padding-left: 92px;
+  padding-right: 92px;
+  color: #647084;
+  font-size: 10pt;
+  line-height: 1.25;
+  min-height: 46px;
+  cursor: text;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.page-header-preview {
+  padding-top: 18px;
+  border-bottom: 1px solid #edf0f4;
+}
+.page-footer-preview {
+  padding-top: 7px;
+  padding-bottom: 18px;
+  border-top: 1px solid #edf0f4;
+  margin-top: auto;
+}
+.page-header-preview:empty::before {
+  content: "Double-click to add a header";
+  color: #a2aab6;
+  font-size: 10px;
+}
+.page-footer-preview:empty::before {
+  content: "Double-click to add a footer";
+  color: #a2aab6;
+  font-size: 10px;
+}
+#editor {
+  width: 100%;
+  flex: 1 0 auto;
+  min-height: 900px;
+  height: auto;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 38px 92px 40px;
+}
+#editor:focus { box-shadow: none; }

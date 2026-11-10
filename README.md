@@ -14,6 +14,10 @@ Think@IT Spreadsheet is a Windows desktop word processor built with Electron.
 - Zoom, focus mode, navigation search and page setup controls
 - Built-in spelling support for British English (en-GB) and US English (en-US), with right-click suggestions where dictionaries are available
 - Basic local Grammar & Style review for common patterns and regional spelling differences
+- Reference manager with structured source records, in-text citations and APA 7 / Harvard author-date reference lists
+- Heading 1–3 based table of contents, numbered table/figure/chart captions and generated lists
+- Repeating document headers and footers, with automatic Word page numbering on export
+- Font dropdown populated from fonts installed on the Windows computer
 - Automatic local recovery copy (no startup restore prompt)
 
 ## Build the Windows installer
@@ -28,4 +32,4 @@ The GitHub Actions workflow builds the installer on a Windows runner. It bundles
 
 ## Important scope note
 
-This is a first version, not a full Microsoft Word replacement. Complex DOCX layouts and perfect round-trip formatting, tracked changes, interoperable comments, section-specific headers/footers, automatic table of contents and advanced pagination require further development and testing.
+This is a first version, not a full Microsoft Word replacement. Complex DOCX layouts, tracked changes, interoperable comments, different headers/footers per section or first page, and advanced pagination still require further development and testing. The generated contents and caption lists become Word fields in exported DOCX files and should be updated in Word if headings or pagination change. The Harvard option uses a general author-date convention; institutions may require their own variant.

@@ -6,52 +6,124 @@
 </head>
 <body>
 <header class="titlebar">
-  <div class="brand"><div class="brand-icon">W</div><span>Think@IT Spreadsheet</span></div>
+  <div class="brand"><div class="brand-icon">T</div><span>Think@IT Spreadsheet</span></div>
   <div class="doc-title"><span id="documentName">Untitled document</span><span id="savedState" class="saved">Saved locally</span></div>
-  <div class="top-actions"><button id="newBtn">New</button><button id="openBtn">Open</button><button class="primary" id="saveBtn">Save</button><button id="exportBtn">Export PDF</button></div>
+  <div class="top-actions">
+    <button id="newBtn" class="action-btn" title="New document"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6m-3-3h6"/></svg><span>New</span></button>
+    <button id="openBtn" class="action-btn" title="Open document"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg><span>Open</span></button>
+    <button class="primary action-btn" id="saveBtn" title="Save document"><svg class="ico" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z"/><path d="M8 3v6h8V3M8 21v-8h8v8"/></svg><span>Save</span></button>
+    <button id="exportBtn" class="action-btn" title="Export PDF"><svg class="ico" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M8 16h8M8 19h6"/><path d="M3 10v11"/></svg><span>Export PDF</span></button>
+  </div>
 </header>
-<nav class="tabs" role="tablist">
-  <button class="tab active" data-tab="home">Home</button><button class="tab" data-tab="insert">Insert</button>
-  <button class="tab" data-tab="layout">Layout</button><button class="tab" data-tab="review">Review</button><button class="tab" data-tab="view">View</button>
+<nav class="tabs" role="tablist" aria-label="Document ribbon">
+  <button class="tab active" data-tab="home" role="tab">Home</button><button class="tab" data-tab="insert" role="tab">Insert</button>
+  <button class="tab" data-tab="layout" role="tab">Layout</button><button class="tab" data-tab="review" role="tab">Review</button><button class="tab" data-tab="view" role="tab">View</button>
 </nav>
 <section class="ribbon">
   <div class="ribbon-panel always">
-    <div class="toolrow"><button id="undoBtn" title="Undo">↶</button><button id="redoBtn" title="Redo">↷</button><button id="printBtn" title="Print">⎙</button></div><small>Quick access</small>
+    <div class="toolrow">
+      <button id="undoBtn" class="ribbon-tool" title="Undo" aria-label="Undo"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg><span>Undo</span></button>
+      <button id="redoBtn" class="ribbon-tool" title="Redo" aria-label="Redo"><svg class="ico" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0-7 7v3"/></svg><span>Redo</span></button>
+      <button id="printBtn" class="ribbon-tool" title="Print" aria-label="Print"><svg class="ico" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg><span>Print</span></button>
+    </div><small>Quick access</small>
   </div>
   <div class="ribbon-content" id="ribbon-home">
-    <div class="ribbon-panel"><div class="toolrow"><select id="styleSelect" title="Style"><option value="p">Normal</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select></div><small>Styles</small></div>
-    <div class="ribbon-panel wide"><div class="toolrow"><select id="fontFamily" title="Font"><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option></select><select id="fontSize" title="Font size"><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select></div>
-      <div class="toolrow"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><button data-cmd="strikeThrough"><s>S</s></button><button data-cmd="superscript">x²</button><button data-cmd="subscript">x₂</button><label class="color-tool" title="Font colour">A<input type="color" id="fontColor" value="#222222"></label><label class="color-tool highlight" title="Highlight">▰<input type="color" id="highlightColor" value="#fff29a"></label></div><small>Font</small></div>
-    <div class="ribbon-panel"><div class="toolrow"><button data-cmd="justifyLeft">☰</button><button data-cmd="justifyCenter">≡</button><button data-cmd="justifyRight">☷</button><button data-cmd="justifyFull">▤</button></div><div class="toolrow"><button data-cmd="insertUnorderedList">• List</button><button data-cmd="insertOrderedList">1. List</button><button id="outdentBtn">⇤</button><button id="indentBtn">⇥</button></div><small>Paragraph</small></div>
-    <div class="ribbon-panel"><div class="toolrow"><button id="clearFormat">Clear formatting</button><button id="findBtn">Find / Replace</button></div><small>Editing</small></div>
+    <div class="ribbon-panel">
+      <div class="toolrow"><label class="select-label">Style<select id="styleSelect" title="Paragraph style"><option value="p">Normal</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select></label></div><small>Styles</small>
+    </div>
+    <div class="ribbon-panel wide">
+      <div class="toolrow"><label class="select-label">Font<select id="fontFamily" title="Font"><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option></select></label><label class="select-label">Size<select id="fontSize" title="Font size"><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select></label></div>
+      <div class="toolrow">
+        <button class="ribbon-tool compact" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z"/></svg><span>Bold</span></button>
+        <button class="ribbon-tool compact" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h7M3 20h7M14 4 10 20"/></svg><span>Italic</span></button>
+        <button class="ribbon-tool compact" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3v7a6 6 0 0 0 12 0V3M4 21h16"/></svg><span>Underline</span></button>
+        <button class="ribbon-tool compact" data-cmd="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M7 7a5 5 0 0 1 9-2M17 17a5 5 0 0 1-9 2"/></svg><span>Strike</span></button>
+        <button class="ribbon-tool compact" data-cmd="superscript" title="Superscript" aria-label="Superscript"><svg class="ico" viewBox="0 0 24 24"><path d="m4 17 7-10M4 7l7 10M14 7h6m-3-3v6"/></svg><span>Super</span></button>
+        <button class="ribbon-tool compact" data-cmd="subscript" title="Subscript" aria-label="Subscript"><svg class="ico" viewBox="0 0 24 24"><path d="m4 7 7 10M4 17l7-10M14 14h6m-3-3v6"/></svg><span>Sub</span></button>
+        <label class="color-tool" title="Font colour"><svg class="ico" viewBox="0 0 24 24"><path d="m4 19 8-16 8 16M7 14h10M3 22h18"/></svg><input type="color" id="fontColor" value="#222222" aria-label="Font colour"></label>
+        <label class="color-tool highlight" title="Text highlight colour"><svg class="ico" viewBox="0 0 24 24"><path d="m4 15 9-11 7 6-9 11H4zM3 21h18"/></svg><input type="color" id="highlightColor" value="#fff29a" aria-label="Highlight colour"></label>
+      </div><small>Font</small>
+    </div>
+    <div class="ribbon-panel">
+      <div class="toolrow">
+        <button class="ribbon-tool compact" data-cmd="justifyLeft" title="Align left" aria-label="Align left"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 9h12M3 13h18M3 17h12M3 21h18"/></svg><span>Left</span></button>
+        <button class="ribbon-tool compact" data-cmd="justifyCenter" title="Centre" aria-label="Centre"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M6 9h12M3 13h18M6 17h12M3 21h18"/></svg><span>Centre</span></button>
+        <button class="ribbon-tool compact" data-cmd="justifyRight" title="Align right" aria-label="Align right"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M9 9h12M3 13h18M9 17h12M3 21h18"/></svg><span>Right</span></button>
+        <button class="ribbon-tool compact" data-cmd="justifyFull" title="Justify" aria-label="Justify"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 9h18M3 13h18M3 17h18M3 21h18"/></svg><span>Justify</span></button>
+      </div>
+      <div class="toolrow">
+        <button class="ribbon-tool compact" data-cmd="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Bullets</span></button>
+        <button class="ribbon-tool compact" data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list"><svg class="ico" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3 5h2v3M3 11h2l-2 2h2M3 17h2v2H3"/></svg><span>Numbering</span></button>
+        <button class="ribbon-tool compact" id="outdentBtn" title="Decrease indent" aria-label="Decrease indent"><svg class="ico" viewBox="0 0 24 24"><path d="M10 5h11M10 12h11M10 19h11M3 9l4 3-4 3"/></svg><span>Outdent</span></button>
+        <button class="ribbon-tool compact" id="indentBtn" title="Increase indent" aria-label="Increase indent"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h11M3 12h11M3 19h11M21 9l-4 3 4 3"/></svg><span>Indent</span></button>
+      </div><small>Paragraph</small>
+    </div>
+    <div class="ribbon-panel">
+      <div class="toolrow">
+        <button class="ribbon-tool" id="clearFormat" title="Clear formatting" aria-label="Clear formatting"><svg class="ico" viewBox="0 0 24 24"><path d="m3 15 9-9 8 8-6 6H6zM13 5l3-3 6 6-3 3M3 21h18"/></svg><span>Clear format</span></button>
+        <button class="ribbon-tool" id="findBtn" title="Find and replace" aria-label="Find and replace"><svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Find / Replace</span></button>
+      </div><small>Editing</small>
+    </div>
   </div>
   <div class="ribbon-content hidden" id="ribbon-insert">
-    <div class="ribbon-panel"><div class="toolrow"><button id="tableBtn">▦ Table</button><button id="imageBtn">▧ Picture</button><button id="linkBtn">🔗 Link</button></div><small>Illustrations</small></div>
-    <div class="ribbon-panel"><div class="toolrow"><button id="pageBreakBtn">↵ Page break</button><button id="headerBtn">Header</button><button id="footerBtn">Footer</button><button id="pageNoBtn">Page number</button></div><small>Pages</small></div>
-    <div class="ribbon-panel"><div class="toolrow"><button id="dateBtn">Date & time</button><button id="hrBtn">Horizontal line</button></div><small>Text</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="tableBtn" title="Insert table"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg><span>Table</span></button>
+      <button class="ribbon-tool" id="imageBtn" title="Insert picture"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><span>Picture</span></button>
+      <button class="ribbon-tool" id="linkBtn" title="Insert hyperlink"><svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/></svg><span>Link</span></button>
+    </div><small>Illustrations</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="pageBreakBtn" title="Insert page break"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4M3 12h18M8 17h8"/></svg><span>Page break</span></button>
+      <button class="ribbon-tool" id="headerBtn" title="Insert header"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 9h16M4 19h16M7 9v3m10-3v3"/></svg><span>Header</span></button>
+      <button class="ribbon-tool" id="footerBtn" title="Insert footer"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 15h16M4 19h16M7 12v3m10-3v3"/></svg><span>Footer</span></button>
+      <button class="ribbon-tool" id="pageNoBtn" title="Insert page number"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6"/><path d="M9 17h2m2 0h2"/></svg><span>Page no.</span></button>
+    </div><small>Pages</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="dateBtn" title="Insert date and time"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><circle cx="12" cy="15" r="3"/><path d="M12 13v2l1 1"/></svg><span>Date & time</span></button>
+      <button class="ribbon-tool" id="hrBtn" title="Insert horizontal line"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12h18M5 6h14M5 18h14"/></svg><span>Horizontal line</span></button>
+    </div><small>Text</small></div>
   </div>
   <div class="ribbon-content hidden" id="ribbon-layout">
-    <div class="ribbon-panel"><div class="toolrow"><label>Margins <select id="marginSelect"><option value="normal">Normal</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label><label>Orientation <select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label>Paper <select id="paperSize"><option value="A4">A4</option><option value="Letter">Letter</option></select></label></div><small>Page setup</small></div>
-    <div class="ribbon-panel"><div class="toolrow"><button id="columnsBtn">Two columns</button><button id="oneColumnBtn">One column</button></div><small>Page layout</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <label class="select-label">Margins<select id="marginSelect"><option value="normal">Normal</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label>
+      <label class="select-label">Orientation<select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+      <label class="select-label">Paper<select id="paperSize"><option value="A4">A4</option><option value="Letter">Letter</option></select></label>
+    </div><small>Page setup</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="columnsBtn" title="Two columns"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M6 7h3m-3 4h3m-3 4h3m6-8h3m-3 4h3m-3 4h3"/></svg><span>Two columns</span></button>
+      <button class="ribbon-tool" id="oneColumnBtn" title="One column"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M6 7h12M6 11h12M6 15h12"/></svg><span>One column</span></button>
+    </div><small>Page layout</small></div>
   </div>
   <div class="ribbon-content hidden" id="ribbon-review">
-    <div class="ribbon-panel"><div class="toolrow"><button id="spellBtn">✓ Spellcheck</button><button id="wordCountBtn">Word count</button><button id="commentBtn">Add comment</button></div><small>Proofing</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="spellBtn" title="Spellcheck"><svg class="ico" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg><span>Spellcheck</span></button>
+      <button class="ribbon-tool" id="wordCountBtn" title="Word count"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h13"/></svg><span>Word count</span></button>
+      <button class="ribbon-tool" id="commentBtn" title="Add comment"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/><path d="M8 9h8M8 13h5"/></svg><span>Comment</span></button>
+    </div><small>Proofing</small></div>
   </div>
   <div class="ribbon-content hidden" id="ribbon-view">
-    <div class="ribbon-panel"><div class="toolrow"><button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button><button id="focusBtn">Focus mode</button></div><small>View</small></div>
-    <div class="ribbon-panel"><div class="toolrow"><button id="navBtn">Navigation pane</button><button id="rulerBtn">Toggle ruler</button></div><small>Show</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="zoomOut" title="Zoom out"><svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6"/></svg><span>Zoom out</span></button>
+      <span id="zoomLabel" class="zoom-label">100%</span>
+      <button class="ribbon-tool" id="zoomIn" title="Zoom in"><svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg><span>Zoom in</span></button>
+      <button class="ribbon-tool" id="focusBtn" title="Focus mode"><svg class="ico" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg><span>Focus</span></button>
+    </div><small>View</small></div>
+    <div class="ribbon-panel"><div class="toolrow">
+      <button class="ribbon-tool" id="navBtn" title="Navigation pane"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 4v16M12 8h5M12 12h5M12 16h4"/></svg><span>Navigation</span></button>
+      <button class="ribbon-tool" id="rulerBtn" title="Toggle ruler"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h18v10H3zM7 7v4m4-4v2m4-2v4m4-4v2"/></svg><span>Ruler</span></button>
+    </div><small>Show</small></div>
   </div>
 </section>
 <div class="workspace">
-  <aside id="navigation" class="navigation hidden"><div class="nav-head">Navigation <button id="closeNav">×</button></div><input id="navSearch" placeholder="Search document"><div id="navResults"></div></aside>
-  <main class="editor-stage">
+  <aside id="navigation" class="navigation hidden"><div class="nav-head">Navigation <button id="closeNav" title="Close navigation">×</button></div><input id="navSearch" placeholder="Search document"><div id="navResults"></div></aside>
+  <main class="editor-stage" id="editorStage">
     <div class="ruler" id="ruler"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-    <article id="editor" contenteditable="true" spellcheck="true" aria-label="Document editor">
-      <h1>Welcome to WordForge</h1><p>Your document starts here. Select text to format it, or use the ribbon above to insert tables, pictures, links and page elements.</p><p>WordForge saves a recovery copy automatically on this computer. Use <b>Save</b> to create a DOCX document.</p>
+    <article id="editor" contenteditable="true" spellcheck="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="Document editor" autofocus>
+      <h1>Welcome to Think@IT Spreadsheet</h1><p>Your document starts here. Click anywhere in this page and start typing. Use the ribbon above to format your text and insert tables, pictures, links and page elements.</p><p>Your work is saved locally as you edit. Use <b>Save</b> to create a DOCX document.</p>
     </article>
   </main>
 </div>
-<footer class="statusbar"><div><span id="pageStatus">Page 1 of 1</span><span id="wordStatus">0 words</span><span id="charStatus">0 characters</span></div><div><span>English (Australia)</span><span>Accessibility: Review</span><input type="range" id="zoomRange" min="60" max="160" value="100"><span id="zoomFooter">100%</span></div></footer>
-<div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-title"><strong id="modalTitle">Find and replace</strong><button id="modalClose">×</button></div><div id="modalBody"></div><div class="modal-actions"><button id="modalCancel">Cancel</button><button class="primary" id="modalApply">Apply</button></div></div></div>
+<footer class="statusbar"><div><span id="pageStatus">Page 1 of 1</span><span id="wordStatus">0 words</span><span id="charStatus">0 characters</span></div><div><span>English (Australia)</span><span>Accessibility: Review</span><input type="range" id="zoomRange" min="60" max="160" value="100" aria-label="Zoom level"><span id="zoomFooter">100%</span></div></footer>
+<div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-title"><strong id="modalTitle">Find and replace</strong><button id="modalClose" title="Close">×</button></div><div id="modalBody"></div><div class="modal-actions"><button id="modalCancel">Cancel</button><button class="primary" id="modalApply">Apply</button></div></div></div>
+</body>
 <script src="renderer.js"></script>
-</body></html>
+</html>

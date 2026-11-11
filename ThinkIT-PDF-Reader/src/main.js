@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 650,
-    title: 'Think@IT PDF Reader',
+    title: 'Think@IT PDF Edit',
     backgroundColor: '#f3f6fb',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

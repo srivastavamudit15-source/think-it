@@ -1,4 +1,4 @@
-name: Build Think@IT PDF Reader for Windows
+name: Build Think@IT PDF Edit for Windows
 on:
   push:
     branches: [thinkit-pdf-reader]
@@ -21,7 +21,7 @@ jobs:
       - run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
-          name: Think-IT-PDF-Reader-Windows
+          name: Think-IT-PDF-Edit-Windows
           path: ThinkIT-PDF-Reader/release/*.exe
           if-no-files-found: error
           retention-days: 30

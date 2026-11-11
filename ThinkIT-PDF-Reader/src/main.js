@@ -6,6 +6,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 650,
     title: 'Think@IT PDF Edit',
+    icon: path.join(__dirname, 'assets', 'app.ico'),
     backgroundColor: '#f3f6fb',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

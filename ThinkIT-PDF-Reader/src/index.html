@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:;">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Think@IT PDF Reader</title>
+  <title>Think@IT PDF Edit</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brandmark">T</div><div><b>Think@IT</b><small>PDF Reader</small></div></div>
+  <div class="brand"><img class="brand-logo" src="./assets/app-logo.svg" alt="Think@IT PDF Edit logo"><div><b>Think@IT</b><small>PDF Reader</small></div></div>
   <div class="file-actions">
     <button id="openBtn" class="primary">Open PDF</button><button id="saveBtn">Save As</button>
     <span id="filename">No document open</span>
@@ -36,7 +36,7 @@
     <div class="sidehead"><b id="sideTitle">Bookmarks</b><button id="closeSidebar">×</button></div>
     <div id="bookmarkList" class="sidecontent"><p class="muted">Open a PDF to view its bookmarks.</p></div>
   </aside>
-  <main id="viewer" class="viewer"><div id="welcome" class="welcome"><div class="welcome-icon">T</div><h1>Think@IT PDF Reader</h1><p>Open a PDF document to read, annotate and manage its properties.</p><button id="welcomeOpen" class="primary">Open PDF document</button><small>Works offline · Your documents stay on your computer</small></div><div id="pages"></div></main>
+  <main id="viewer" class="viewer"><div id="welcome" class="welcome"><img class="welcome-logo" src="./assets/app-logo.svg" alt="Think@IT PDF Edit logo"><h1>Think@IT PDF Edit</h1><p>Open a PDF document to read, annotate and manage its properties.</p><button id="welcomeOpen" class="primary">Open PDF document</button><small>Works offline · Your documents stay on your computer</small></div><div id="pages"></div></main>
   <aside id="propertiesPanel" class="properties hidden"><div class="sidehead"><b>Document properties</b><button id="closeProperties">×</button></div><div id="propertiesContent" class="sidecontent"></div></aside>
 </div>
 <footer><span id="status">Ready</span><span>Think@IT · Offline PDF tools</span></footer>

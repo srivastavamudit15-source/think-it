@@ -1,7 +1,7 @@
 import * as pdfjsLib from '../node_modules/pdfjs-dist/build/pdf.mjs';
 import { PDFDocument, rgb } from '../node_modules/pdf-lib/es/index.js';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = '../node_modules/pdfjs-dist/build/pdf.worker.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../node_modules/pdfjs-dist/build/pdf.worker.mjs', import.meta.url).toString();
 const $ = id => document.getElementById(id);
 let pdf = null, pdfBytes = null, fileName = '', zoom = 1, rotation = 0, currentPage = 1, activeTool = 'select', marks = [], pageViews = [];
 const colour = hex => ({r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255});
@@ -10,12 +10,22 @@ const b64 = bytes => { let out=''; for(let i=0;i<bytes.length;i+=0x8000) out += 
 const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 async function openPdf() {
-  const file = await window.thinkit.openPdf(); if (!file) return;
-  fileName = file.name; pdfBytes = fromB64(file.data); marks = []; rotation = 0; zoom = 1; currentPage = 1;
-  await loadDocument(pdfBytes); $('filename').textContent = file.name; $('welcome').style.display = 'none'; setStatus('Opened ' + file.name);
+  try {
+    setStatus('Opening PDF…');
+    const file = await window.thinkit.openPdf();
+    if (!file) { setStatus('Ready'); return; }
+    if (!file.data) throw new Error('The selected file could not be read.');
+    fileName = file.name; pdfBytes = fromB64(file.data); marks = []; rotation = 0; zoom = 1; currentPage = 1;
+    await loadDocument(pdfBytes);
+    $('filename').textContent = file.name; $('welcome').style.display = 'none'; setStatus('Opened ' + file.name);
+  } catch (error) {
+    console.error('PDF open failed:', error);
+    setStatus('Could not open PDF: ' + (error?.message || String(error)));
+    alert('Think@IT PDF Edit could not open this file.\\n\\n' + (error?.message || String(error)) + '\\n\\nCheck that it is a valid, unencrypted PDF.');
+  }
 }
 async function loadDocument(bytes) {
-  pdf = await pdfjsLib.getDocument({data:bytes.slice()}).promise;
+  pdf = await pdfjsLib.getDocument({data:bytes.slice(), isEvalSupported:false, useSystemFonts:true}).promise;
   $('pageCount').textContent = '/ ' + pdf.numPages; $('pageInput').value = '1';
   $('pages').innerHTML = ''; pageViews = [];
   for (let n=1;n<=pdf.numPages;n++) {

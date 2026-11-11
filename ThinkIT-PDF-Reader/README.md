@@ -1,4 +1,4 @@
-# Think@IT PDF Reader
+# Think@IT PDF Edit
 
 Offline-first Windows PDF viewer and annotation application.
 

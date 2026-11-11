@@ -72,6 +72,13 @@ async function savePdf(){
 }
 function setPage(n){currentPage=Math.max(1,Math.min(pdf?.numPages||1,n));$('pageInput').value=String(currentPage);const el=document.querySelector('.page-wrap[data-page="'+currentPage+'"]');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});}
 async function rerender(){if(pdfBytes)await loadDocument(pdfBytes);}
+async function searchPdf(){
+  if(!pdf)return;const q=$('searchInput').value.trim().toLowerCase();if(!q)return;
+  for(let n=currentPage;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const text=await page.getTextContent();const joined=text.items.map(x=>x.str).join(' ').toLowerCase();if(joined.includes(q)){setPage(n);setStatus('Found “'+$('searchInput').value+'” on page '+n);return;}}
+  for(let n=1;n<currentPage;n++){const page=await pdf.getPage(n);const text=await page.getTextContent();const joined=text.items.map(x=>x.str).join(' ').toLowerCase();if(joined.includes(q)){setPage(n);setStatus('Found “'+$('searchInput').value+'” on page '+n);return;}}
+  setStatus('No match found for “'+$('searchInput').value+'”.');
+}
+$('searchBtn').onclick=searchPdf;$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchPdf();});
 $('openBtn').onclick=openPdf;$('welcomeOpen').onclick=openPdf;$('saveBtn').onclick=savePdf;$('removeMetaBtn').onclick=removeMetadata;
 $('selectTool').onclick=()=>{activeTool='select';$('selectTool').classList.add('active');$('highlightTool').classList.remove('active');pageViews.forEach(v=>v.overlay.classList.remove('highlighting'));};
 $('highlightTool').onclick=()=>{activeTool='highlight';$('highlightTool').classList.add('active');$('selectTool').classList.remove('active');pageViews.forEach(v=>v.overlay.classList.add('highlighting'));};

@@ -43,8 +43,7 @@
           ]
         }
       ],
-      "artifactName": "Think-IT-PDF-Edit-${version}-Setup.${ext}",
-      "icon": "src/assets/app.ico"
+      "artifactName": "Think-IT-PDF-Edit-${version}-Setup.${ext}"
     },
     "portable": {
       "artifactName": "Think-IT-PDF-Edit-${version}-Portable.${ext}"

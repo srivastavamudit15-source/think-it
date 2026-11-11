@@ -1,7 +1,7 @@
 {
   "name": "thinkit-pdf-reader",
   "version": "1.0.0",
-  "description": "Think@IT PDF Reader - offline PDF viewer and annotation tool",
+  "description": "Think@IT PDF Edit - offline PDF viewer and annotation tool",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -17,8 +17,8 @@
     "electron-builder": "25.1.8"
   },
   "build": {
-    "appId": "com.thinkatit.pdfreader",
-    "productName": "Think@IT PDF Reader",
+    "appId": "com.thinkatit.pdfedit",
+    "productName": "Think@IT PDF Edit",
     "directories": { "output": "release" },
     "files": ["src/**/*", "package.json", "assets/**/*"],
     "asar": true,
@@ -27,14 +27,14 @@
         { "target": "portable", "arch": ["x64"] },
         { "target": "nsis", "arch": ["x64"] }
       ],
-      "artifactName": "Think-IT-PDF-Reader-${version}-${target}.${ext}"
+      "artifactName": "Think-IT-PDF-Edit-${version}-${target}.${ext}"
     },
-    "portable": { "artifactName": "Think-IT-PDF-Reader-${version}-Portable.${ext}" },
+    "portable": { "artifactName": "Think-IT-PDF-Edit-${version}-Portable.${ext}" },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Think@IT PDF Reader"
+      "shortcutName": "Think@IT PDF Edit"
     }
   }
 }

@@ -19,17 +19,36 @@
   "build": {
     "appId": "com.thinkatit.pdfedit",
     "productName": "Think@IT PDF Edit",
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json", "assets/**/*"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "assets/**/*"
+    ],
     "asar": true,
     "win": {
       "target": [
-        { "target": "portable", "arch": ["x64"] },
-        { "target": "nsis", "arch": ["x64"] }
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "Think-IT-PDF-Edit-${version}-${target}.${ext}"
+      "artifactName": "Think-IT-PDF-Edit-${version}-Setup.${ext}",
+      "icon": "src/assets/app.ico"
     },
-    "portable": { "artifactName": "Think-IT-PDF-Edit-${version}-Portable.${ext}" },
+    "portable": {
+      "artifactName": "Think-IT-PDF-Edit-${version}-Portable.${ext}"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,

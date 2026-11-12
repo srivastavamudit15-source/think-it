@@ -20,6 +20,13 @@ jobs:
           cache-dependency-path: ThinkIT-PDF-Reader/package-lock.json
       - run: npm install
       - run: npm run dist:win
+      - name: Package corresponding source
+        shell: pwsh
+        run: |
+          $source = "ThinkIT-PDF-Edit-$((Get-Content package.json | ConvertFrom-Json).version)-Source.zip"
+          $items = @('src', 'scripts', 'package.json', 'package-lock.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'SOURCE-CODE-OFFER.md')
+          $existing = $items | Where-Object { Test-Path $_ }
+          Compress-Archive -Path $existing -DestinationPath "release/$source" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Think-IT-PDF-Reader-Windows

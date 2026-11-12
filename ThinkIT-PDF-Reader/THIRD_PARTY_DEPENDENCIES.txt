@@ -1,0 +1,10 @@
+# Third-party dependency inventory
+
+This file must be generated from the exact resolved npm and Maven dependency trees for each release. Do not treat this placeholder as a completed licence audit.
+
+Release gate:
+- [ ] npm dependency tree captured (including transitive packages)
+- [ ] Maven dependency tree captured (including transitive packages)
+- [ ] Licence texts and notices copied for every redistributed component
+- [ ] Electron and bundled Java runtime terms reviewed
+- [ ] Any incompatible or unclear licence resolved before distribution

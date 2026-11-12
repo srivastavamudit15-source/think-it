@@ -1,8 +1,25 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell, protocol, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const { pathToFileURL } = require('node:url');
 
-function createWindow() {
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'thinkit',
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
+}]);
+
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2'
+};
+
+async function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 650,
     title: 'Think@IT PDF Edit',
@@ -12,24 +29,53 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   });
-  win.loadFile(path.join(__dirname, 'index.html'));
+  await win.loadURL('thinkit://app/index.html');
 }
-app.whenReady().then(() => {
-  createWindow();
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+
+app.whenReady().then(async () => {
+  protocol.handle('thinkit', async request => {
+    try {
+      const pathname = decodeURIComponent(new URL(request.url).pathname);
+      const filePath = path.resolve(__dirname, '.' + pathname);
+      if (!filePath.startsWith(path.resolve(__dirname) + path.sep)) {
+        return new Response('Forbidden', { status: 403 });
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      const body = await fs.readFile(filePath);
+      return new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' }
+      });
+    } catch (error) {
+      console.error('Local app asset error:', error);
+      return new Response('Not found', { status: 404 });
+    }
+  });
+
+  await createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
 });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
 
 ipcMain.handle('pdf:open', async () => {
-  const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'PDF documents', extensions: ['pdf'] }] });
+  const result = await dialog.showOpenDialog({
+    properties: ['openFile'],
+    filters: [{ name: 'PDF documents', extensions: ['pdf'] }]
+  });
   if (result.canceled || !result.filePaths[0]) return null;
   const filePath = result.filePaths[0];
   const data = await fs.readFile(filePath);
   return { name: path.basename(filePath), path: filePath, data: data.toString('base64') };
 });
+
 ipcMain.handle('pdf:save', async (_event, payload) => {
   const result = await dialog.showSaveDialog({
     defaultPath: payload.name || 'document.pdf',
@@ -39,6 +85,7 @@ ipcMain.handle('pdf:save', async (_event, payload) => {
   await fs.writeFile(result.filePath, Buffer.from(payload.data, 'base64'));
   return { canceled: false, path: result.filePath };
 });
+
 ipcMain.handle('app:open-external', async (_event, url) => {
   if (typeof url === 'string' && url.startsWith('https://')) await shell.openExternal(url);
   return true;

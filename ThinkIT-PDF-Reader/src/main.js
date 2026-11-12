@@ -2,6 +2,8 @@ const { app, BrowserWindow, dialog, ipcMain, shell, protocol, net } = require('e
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
+const { spawn } = require('node:child_process');
+const os = require('node:os');
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'thinkit',
@@ -33,6 +35,24 @@ async function createWindow() {
     }
   });
   await win.loadURL('thinkit://app/index.html');
+}
+
+
+function runPdfEngine(args) {
+  return new Promise((resolve, reject) => {
+    const java = app.isPackaged
+      ? path.join(process.resourcesPath, 'runtime', 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+      : path.join(process.env.JAVA_HOME || '', 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+    const jar = app.isPackaged
+      ? path.join(process.resourcesPath, 'pdf-engine', 'thinkit-pdf-engine.jar')
+      : path.join(__dirname, '..', 'pdf-engine', 'target', 'thinkit-pdf-engine-1.0.0.jar');
+    const child = spawn(java, ['-jar', jar, ...args], { windowsHide: true });
+    let stdout = '', stderr = '';
+    child.stdout.on('data', chunk => stdout += chunk.toString());
+    child.stderr.on('data', chunk => stderr += chunk.toString());
+    child.on('error', reject);
+    child.on('close', code => code === 0 ? resolve(stdout) : reject(new Error(stderr || 'PDF engine exited with code ' + code)));
+  });
 }
 
 app.whenReady().then(async () => {
@@ -89,4 +109,9 @@ ipcMain.handle('pdf:save', async (_event, payload) => {
 ipcMain.handle('app:open-external', async (_event, url) => {
   if (typeof url === 'string' && url.startsWith('https://')) await shell.openExternal(url);
   return true;
+});
+
+ipcMain.handle('pdf:engine-inspect', async (_event, filePath) => {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath) || path.extname(filePath).toLowerCase() !== '.pdf') throw new Error('Invalid PDF path');
+  return runPdfEngine(['inspect', filePath]);
 });

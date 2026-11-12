@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:;">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Think@IT PDF Edit</title>
   <link rel="stylesheet" href="./styles.css">
@@ -40,5 +40,5 @@
   <aside id="propertiesPanel" class="properties hidden"><div class="sidehead"><b>Document properties</b><button id="closeProperties">×</button></div><div id="propertiesContent" class="sidecontent"></div></aside>
 </div>
 <footer><span id="status">Ready</span><span>Think@IT · Offline PDF tools</span></footer>
-<script type="module" src="./renderer.js"></script>
+<script src="./renderer.bundle.js"></script>
 </body></html>

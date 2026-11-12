@@ -23,7 +23,7 @@
   <div class="toolgroup"><button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button><button id="fitBtn">Fit width</button><button id="rotateBtn">Rotate</button></div>
   <div class="toolgroup">
     <button id="selectTool" class="active">Select</button>
-    <button id="highlightTool">Highlight</button>
+    <button id="highlightTool">Highlight</button><button id="editTextTool" title="Select an area to cover and replace existing text">Edit text</button><button id="addTextTool" title="Select an area to insert text">Add text</button>
     <select id="highlightColor" aria-label="Highlight colour">
       <option value="#ffeb3b">Yellow</option><option value="#8be28b">Green</option><option value="#82c8ff">Blue</option><option value="#ff9fc7">Pink</option><option value="#c9a2ff">Purple</option><option value="#ffb36b">Orange</option>
     </select>
@@ -39,6 +39,6 @@
   <main id="viewer" class="viewer"><div id="welcome" class="welcome"><img class="welcome-logo" src="./assets/app-logo.svg" alt="Think@IT PDF Edit logo"><h1>Think@IT PDF Edit</h1><p>Open a PDF document to read, annotate and manage its properties.</p><button id="welcomeOpen" class="primary">Open PDF document</button><small>Works offline · Your documents stay on your computer</small></div><div id="pages"></div></main>
   <aside id="propertiesPanel" class="properties hidden"><div class="sidehead"><b>Document properties</b><button id="closeProperties">×</button></div><div id="propertiesContent" class="sidecontent"></div></aside>
 </div>
-<footer><span id="status">Ready</span><span>Think@IT · Offline PDF tools</span></footer>
+<div id="findDialog" class="find-dialog hidden"><div class="find-head"><b>Find in document</b><button id="findClose">×</button></div><div class="find-body"><input id="searchInput" placeholder="Type a word, letter or phrase" aria-label="Find text"><span id="searchCount">0 matches</span><div class="find-controls"><button id="findPrev">Previous</button><button id="findNext" class="primary">Next</button></div></div></div>\n<footer><span id="status">Ready</span><span>Think@IT · Offline PDF tools</span></footer>
 <script src="./renderer.bundle.js"></script>
 </body></html>

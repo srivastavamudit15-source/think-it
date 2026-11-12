@@ -17,12 +17,35 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build PDFBox engine
+        run: mvn -f pdf-engine/pom.xml --batch-mode clean package
+      - name: Create bundled Java runtime
+        shell: pwsh
+        run: |
+          if (Test-Path runtime) { Remove-Item runtime -Recurse -Force }
+          & "$env:JAVA_HOME\bin\jlink.exe" --add-modules java.base,java.desktop,java.logging,java.xml,jdk.unsupported --strip-debug --no-header-files --no-man-pages --output runtime
+          if ($LASTEXITCODE -ne 0) { throw "jlink failed" }
       - run: npm install
       - run: npm run build:icon
       - run: npm run dist:win
+      - name: Package corresponding source
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $source = "Think-IT-PDF-Edit-$version-Source.zip"
+          $items = @('src','scripts','pdf-engine','package.json','package-lock.json','README.md','THIRD_PARTY_NOTICES.md','THIRD_PARTY_DEPENDENCIES.txt','Licences')
+          $existing = $items | Where-Object { Test-Path $_ }
+          Compress-Archive -Path $existing -DestinationPath "release/$source" -Force
       - uses: actions/upload-artifact@v6
         with:
           name: Think-IT-PDF-Edit-Windows
-          path: ThinkIT-PDF-Reader/release/*.exe
+          path: |
+            ThinkIT-PDF-Reader/release/*.exe
+            ThinkIT-PDF-Reader/release/*-Source.zip
           if-no-files-found: error
           retention-days: 30

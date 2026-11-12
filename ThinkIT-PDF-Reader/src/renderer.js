@@ -15,7 +15,7 @@ async function openPdf() {
     const file = await window.thinkit.openPdf();
     if (!file) { setStatus('Ready'); return; }
     if (!file.data) throw new Error('The selected file could not be read.');
-    fileName = file.name; pdfBytes = fromB64(file.data); marks = []; history = []; redoStack = []; searchMatches = []; searchIndex = -1; rotation = 0; zoom = 1; currentPage = 1;
+    fileName = file.name; const engineReport = await window.thinkit.inspectPdf(file.path); console.info('PDFBox inspection completed:', engineReport.split('\\n')[0]); pdfBytes = fromB64(file.data); marks = []; history = []; redoStack = []; searchMatches = []; searchIndex = -1; rotation = 0; zoom = 1; currentPage = 1;
     await loadDocument(pdfBytes);
     $('filename').textContent = file.name; $('welcome').style.display = 'none'; setStatus('Opened ' + file.name);
   } catch (error) {

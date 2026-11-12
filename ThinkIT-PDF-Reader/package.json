@@ -1,7 +1,7 @@
 {
   "name": "thinkit-pdf-reader",
-  "version": "1.0.4",
-  "description": "Think@IT PDF Edit - AGPL-licensed offline PDF reader and editor powered by MuPDF.js",
+  "version": "1.0.3",
+  "description": "Think@IT PDF Edit - offline PDF reader, annotation and visual text editing tools",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -12,8 +12,7 @@
   },
   "dependencies": {
     "pdfjs-dist": "4.10.38",
-    "pdf-lib": "1.17.1",
-    "mupdf": "1.28.6"
+    "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -31,10 +30,7 @@
     "files": [
       "src/**/*",
       "package.json",
-      "assets/**/*",
-      "LICENSE",
-      "THIRD_PARTY_NOTICES.md",
-      "SOURCE-CODE-OFFER.md"
+      "assets/**/*"
     ],
     "asar": true,
     "win": {
@@ -67,17 +63,6 @@
       "uninstallerIcon": "src/assets/app.ico",
       "installerHeaderIcon": "src/assets/app.ico",
       "uninstallDisplayName": "Think@IT PDF Edit"
-    },
-    "extraResources": [
-      {
-        "from": "LICENSE",
-        "to": "licenses/ThinkIT-PDF-Edit-LICENSE"
-      },
-      {
-        "from": "THIRD_PARTY_NOTICES.md",
-        "to": "licenses/THIRD_PARTY_NOTICES.md"
-      }
-    ]
-  },
-  "license": "AGPL-3.0-or-later"
+    }
+  }
 }

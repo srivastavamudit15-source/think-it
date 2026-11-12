@@ -32,7 +32,8 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "Think-IT-Writer-Setup-${version}.${ext}"
+      "artifactName": "Think-IT-Writer-Setup-${version}.${ext}",
+      "icon": "assets/think-it-writer.ico"
     },
     "nsis": {
       "oneClick": false,

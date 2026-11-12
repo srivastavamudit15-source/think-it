@@ -12,6 +12,7 @@ function createWindow() {
     width: 1440, height: 940, minWidth: 1050, minHeight: 700,
     title: 'Think@IT Writer',
     backgroundColor: '#f3f5f8',
+    icon: path.join(__dirname, '..', 'assets', 'think-it-writer.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true

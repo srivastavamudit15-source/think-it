@@ -1,6 +1,6 @@
 {
   "name": "thinkit-pdf-reader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Think@IT PDF Edit - offline PDF viewer and annotation tool",
   "main": "src/main.js",
   "scripts": {

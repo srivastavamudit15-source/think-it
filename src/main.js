@@ -4,10 +4,13 @@ const path = require('path');
 const JSZip = require('jszip');
 const { getFonts } = require('font-list');
 
+app.setName('Think@IT Writer');
+
 let win;
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 940, minWidth: 1050, minHeight: 700,
+    title: 'Think@IT Writer',
     backgroundColor: '#f3f5f8',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

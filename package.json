@@ -1,7 +1,7 @@
 {
-  "name": "think-it-spreadsheet",
+  "name": "think-it-writer",
   "version": "1.0.0",
-  "description": "Think@IT Spreadsheet - desktop word processor",
+  "description": "Think@IT Writer — offline Windows desktop word processor",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -19,8 +19,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.vaandcompany.thinkit.spreadsheet",
-    "productName": "Think@IT Spreadsheet",
+    "appId": "com.vaandcompany.thinkit.writer",
+    "productName": "Think@IT Writer",
     "directories": {
       "output": "release"
     },
@@ -32,7 +32,7 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "Think-IT-Spreadsheet-Setup-${version}.${ext}"
+      "artifactName": "Think-IT-Writer-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,

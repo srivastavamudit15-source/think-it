@@ -214,3 +214,6 @@
   padding: 38px 92px 40px;
 }
 #editor:focus { box-shadow: none; }
+
+
+.brand-icon-image{width:32px;height:32px;object-fit:contain;display:block;flex:0 0 auto}

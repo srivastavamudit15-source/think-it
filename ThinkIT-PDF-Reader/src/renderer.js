@@ -1,7 +1,7 @@
 import * as pdfjsLib from '../node_modules/pdfjs-dist/build/pdf.mjs';
 import { PDFDocument, rgb } from '../node_modules/pdf-lib/es/index.js';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../node_modules/pdfjs-dist/build/pdf.worker.mjs', import.meta.url).toString();
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./assets/pdf.worker.mjs', window.location.href).toString();
 const $ = id => document.getElementById(id);
 let pdf = null, pdfBytes = null, fileName = '', zoom = 1, rotation = 0, currentPage = 1, activeTool = 'select', marks = [], pageViews = [];
 const colour = hex => ({r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255});

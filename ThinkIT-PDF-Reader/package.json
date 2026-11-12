@@ -1,7 +1,7 @@
 {
   "name": "thinkit-pdf-reader",
-  "version": "1.0.3",
-  "description": "Think@IT PDF Edit - offline PDF reader, annotation and visual text editing tools",
+  "version": "1.1.0",
+  "description": "Think@IT PDF Edit - offline PDF reader and annotation application with Apache PDFBox engine",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -30,7 +30,9 @@
     "files": [
       "src/**/*",
       "package.json",
-      "assets/**/*"
+      "assets/**/*",
+      "THIRD_PARTY_NOTICES.md",
+      "THIRD_PARTY_DEPENDENCIES.txt"
     ],
     "asar": true,
     "win": {
@@ -63,6 +65,28 @@
       "uninstallerIcon": "src/assets/app.ico",
       "installerHeaderIcon": "src/assets/app.ico",
       "uninstallDisplayName": "Think@IT PDF Edit"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "pdf-engine/target/thinkit-pdf-engine-1.0.0.jar",
+        "to": "pdf-engine/thinkit-pdf-engine.jar"
+      },
+      {
+        "from": "runtime",
+        "to": "runtime"
+      },
+      {
+        "from": "Licences",
+        "to": "Licences"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "THIRD_PARTY_DEPENDENCIES.txt",
+        "to": "THIRD_PARTY_DEPENDENCIES.txt"
+      }
+    ]
   }
 }

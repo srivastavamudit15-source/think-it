@@ -1,6 +1,6 @@
 {
   "name": "thinkit-pdf-reader",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Think@IT PDF Edit - offline PDF viewer and annotation tool",
   "main": "src/main.js",
   "scripts": {
@@ -58,7 +58,11 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Think@IT PDF Edit"
+      "shortcutName": "Think@IT PDF Edit",
+      "installerIcon": "src/assets/app.ico",
+      "uninstallerIcon": "src/assets/app.ico",
+      "installerHeaderIcon": "src/assets/app.ico",
+      "uninstallDisplayName": "Think@IT PDF Edit"
     }
   }
 }

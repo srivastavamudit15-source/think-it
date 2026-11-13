@@ -22,13 +22,16 @@ function restoreEditorSelection(){
     selection.addRange(range);
   }
 }
-document.addEventListener('selectionchange',rememberEditorSelection);\nif(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
+document.addEventListener('selectionchange',rememberEditorSelection);
+if(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
 editor.addEventListener('mouseup',rememberEditorSelection);
 editor.addEventListener('keyup',rememberEditorSelection);
 const setDirty=()=>{dirty=true;$('savedState').textContent='Unsaved changes';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(async()=>{await window.wordforge.saveRecovery(editor.innerHTML);$('savedState').textContent='Recovery saved';},900);updateStats();};
 const exec=(cmd,value=null)=>{restoreEditorSelection();document.execCommand(cmd,false,value);setDirty();rememberEditorSelection();};
 const fullHtml=()=>`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}</style></head><body>${editor.innerHTML}</body></html>`;
-let paginationEngine=null;\nfunction updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;}\nfunction updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;const metrics=paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1};updatePageStatus(metrics);}
+let paginationEngine=null;
+function updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;}
+function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;const metrics=paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1};updatePageStatus(metrics);}
 if(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
 function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalApply').style.display='';$('modalApply').textContent='Apply';$('modalCancel').textContent='Cancel';$('modal').classList.remove('hidden');modalAction=action;}
 function closeModal(){$('modal').classList.add('hidden');modalAction=null;}
@@ -209,7 +212,8 @@ $('findBtn').onclick=()=>showModal('Find and replace','<label>Find</label><input
 $('spellBtn').onclick=()=>{editor.focus();editor.spellcheck=true;alert('Spelling is enabled for '+(proofingLanguage==='en-GB'?'British English':'US English')+'. Right-click an underlined word to view suggestions or add it to your dictionary.');};
 $('grammarBtn').onclick=showGrammarReview;
 $('proofingLanguage').onchange=e=>setProofingLanguage(e.target.value);
-$('wordCountBtn').onclick=()=>alert(`${(editor.innerText.trim().match(/\S+/g)||[]).length} words\n${editor.innerText.length} characters`);
+$('wordCountBtn').onclick=()=>alert(`${(editor.innerText.trim().match(/\S+/g)||[]).length} words
+${editor.innerText.length} characters`);
 $('commentBtn').onclick=()=>{const note=prompt('Enter comment');if(note)exec('insertHTML',`<span title="Comment: ${note.replace(/"/g,'&quot;')}" style="background:#fff2a8;border-bottom:2px solid #e4ad21">${window.getSelection().toString()||'[comment]'}</span>`);};
 $('zoomIn').onclick=()=>setZoom(zoom+10);$('zoomOut').onclick=()=>setZoom(zoom-10);$('zoomRange').oninput=e=>setZoom(+e.target.value);
 function setZoom(v){zoom=Math.min(160,Math.max(60,v));editor.style.zoom=zoom/100;$('zoomLabel').textContent=zoom+'%';$('zoomFooter').textContent=zoom+'%';$('zoomRange').value=zoom;}

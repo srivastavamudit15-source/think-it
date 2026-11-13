@@ -4,41 +4,21 @@ import sharp from 'sharp';
 import pngToIco from 'png-to-ico';
 
 const assets = path.join(process.cwd(), 'assets');
-const iconPath = path.join(assets, 'think-it-writer.ico');
-const pngPath = path.join(assets, 'think-it-writer.png');
+const source = path.join(assets, 'think-it-writer.webp');
+const png = path.join(assets, 'think-it-writer.png');
+const icoPath = path.join(assets, 'think-it-writer.ico');
 
-const original = await fs.readFile(iconPath);
-const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-let sourcePng;
+const metadata = await sharp(source).metadata();
+if (!metadata.width || !metadata.height) throw new Error('Think@IT logo could not be decoded.');
 
-if (original.subarray(0, 8).equals(pngSignature)) {
-  sourcePng = original;
-} else if (original.length >= 22 && original.readUInt16LE(0) === 0 && original.readUInt16LE(2) === 1) {
-  // The supplied .ico contains a PNG image entry. Extract that embedded PNG;
-  // sharp does not decode the ICO container itself.
-  const imageSize = original.readUInt32LE(14);
-  const imageOffset = original.readUInt32LE(18);
-  sourcePng = original.subarray(imageOffset, imageOffset + imageSize);
-  if (!sourcePng.subarray(0, 8).equals(pngSignature)) {
-    throw new Error('The supplied ICO does not contain a PNG image entry.');
-  }
-} else {
-  throw new Error('The supplied Think@IT logo is neither PNG nor a supported PNG-based ICO.');
-}
-
-const metadata = await sharp(sourcePng).metadata();
-if (!metadata.width || !metadata.height) {
-  throw new Error('The extracted Think@IT logo could not be decoded.');
-}
-
-await sharp(sourcePng)
+await sharp(source)
   .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .png()
-  .toFile(pngPath);
+  .toFile(png);
 
-const ico = await pngToIco(pngPath);
+const ico = await pngToIco(png);
 if (ico.readUInt16LE(0) !== 0 || ico.readUInt16LE(2) !== 1) {
-  throw new Error('Icon conversion did not produce a valid Windows ICO file.');
+  throw new Error('Logo conversion did not produce a valid Windows ICO.');
 }
-await fs.writeFile(iconPath, ico);
-console.log(`Prepared Think@IT logo: ${metadata.width}x${metadata.height} source, PNG header asset and valid 256px Windows ICO.`);
+await fs.writeFile(icoPath, ico);
+console.log(`Prepared supplied Think@IT logo (${metadata.width}x${metadata.height}) for app header and Windows installer.`);

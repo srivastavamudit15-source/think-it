@@ -13,7 +13,7 @@ on:
       - ".github/workflows/build-windows.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -42,10 +42,11 @@ jobs:
       - name: Build Windows installer
         run: npm run dist:win -- --publish never
 
-      - name: Upload Windows installer
-        uses: actions/upload-artifact@v4
+      - name: Publish Windows installer release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Think-IT-Writer-Windows-Installer
-          path: release/*.exe
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: v${{ github.run_number }}
+          name: Think@IT Writer Windows Build ${{ github.run_number }}
+          files: release/*.exe
+          fail_on_unmatched_files: true
+          generate_release_notes: false

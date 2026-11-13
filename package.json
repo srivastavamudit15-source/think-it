@@ -5,8 +5,9 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis",
-    "pack": "electron-builder --dir"
+    "dist:win": "npm run prepare:icon && electron-builder --win nsis --x64",
+    "pack": "electron-builder --dir",
+    "prepare:icon": "node scripts/prepare-icon.mjs"
   },
   "dependencies": {
     "html-to-docx": "^1.8.0",
@@ -16,7 +17,9 @@
   },
   "devDependencies": {
     "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.34.5"
   },
   "build": {
     "appId": "com.vaandcompany.thinkit.writer",
@@ -31,7 +34,12 @@
     ],
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "artifactName": "Think-IT-Writer-Setup-${version}.${ext}",
       "icon": "assets/think-it-writer.ico"

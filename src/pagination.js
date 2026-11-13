@@ -55,7 +55,8 @@
       const paddingTop = parseFloat(style.paddingTop) || this.marginTop;
       const paddingBottom = parseFloat(style.paddingBottom) || this.marginBottom;
       const pageHeight = PAGE_HEIGHTS[this.pageSize];
-      const usableHeight = Math.max(240, pageHeight - paddingTop - paddingBottom);
+      const declaredContentHeight = parseFloat(style.minHeight) || (pageHeight - paddingTop - paddingBottom);
+      const usableHeight = Math.max(240, Math.min(declaredContentHeight, pageHeight - paddingTop - paddingBottom));
       const contentHeight = Math.max(this.editor.scrollHeight, this.editor.clientHeight);
       const forcedBreaks = this.editor.querySelectorAll(
         '[style*="break-before:page"], [style*="page-break-before:always"], .thinkit-page-break'

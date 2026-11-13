@@ -9,6 +9,7 @@ on:
       - "package.json"
       - "src/**"
       - "assets/**"
+      - "scripts/**"
       - ".github/workflows/build-windows.yml"
 
 permissions:
@@ -33,6 +34,7 @@ jobs:
           node --check src/preload.js
           node --check src/renderer.js
           node --check src/features.js
+          node --check scripts/prepare-icon.mjs
 
       - name: Install application and build dependencies
         run: npm install --no-audit --no-fund

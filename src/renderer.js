@@ -22,13 +22,13 @@ function restoreEditorSelection(){
     selection.addRange(range);
   }
 }
-document.addEventListener('selectionchange',rememberEditorSelection);
+document.addEventListener('selectionchange',rememberEditorSelection);\nif(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
 editor.addEventListener('mouseup',rememberEditorSelection);
 editor.addEventListener('keyup',rememberEditorSelection);
 const setDirty=()=>{dirty=true;$('savedState').textContent='Unsaved changes';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(async()=>{await window.wordforge.saveRecovery(editor.innerHTML);$('savedState').textContent='Recovery saved';},900);updateStats();};
 const exec=(cmd,value=null)=>{restoreEditorSelection();document.execCommand(cmd,false,value);setDirty();rememberEditorSelection();};
 const fullHtml=()=>`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}</style></head><body>${editor.innerHTML}</body></html>`;
-function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;$('pageStatus').textContent=`Page ${Math.max(1,Math.ceil(editor.scrollHeight/1056))} of ${Math.max(1,Math.ceil(editor.scrollHeight/1056))}`;}
+let paginationEngine=null;\nfunction updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;}\nfunction updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;(paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1})&&updatePageStatus(paginationEngine?paginationEngine.last:{currentPage:1,pageCount:1});}
 function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalApply').style.display='';$('modalApply').textContent='Apply';$('modalCancel').textContent='Cancel';$('modal').classList.remove('hidden');modalAction=action;}
 function closeModal(){$('modal').classList.add('hidden');modalAction=null;}
 const regionalSpellings = {

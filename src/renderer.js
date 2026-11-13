@@ -31,7 +31,7 @@ const exec=(cmd,value=null)=>{restoreEditorSelection();document.execCommand(cmd,
 const fullHtml=()=>`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}</style></head><body>${editor.innerHTML}</body></html>`;
 let paginationEngine=null;
 function updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;}
-function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;const metrics=paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1};updatePageStatus(metrics);}
+function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;const metrics=paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1};updatePageStatus(metrics);}
 if(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
 function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalApply').style.display='';$('modalApply').textContent='Apply';$('modalCancel').textContent='Cancel';$('modal').classList.remove('hidden');modalAction=action;}
 function closeModal(){$('modal').classList.add('hidden');modalAction=null;}

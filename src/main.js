@@ -7,9 +7,19 @@ const { getFonts } = require('font-list');
 app.setName('Think@IT Writer');
 
 let win;
+let splash;
 function createWindow() {
+  splash = new BrowserWindow({
+    width: 460, height: 300, frame: false, resizable: false,
+    movable: false, center: true, show: true, alwaysOnTop: true,
+    backgroundColor: '#ffffff',
+    icon: path.join(__dirname, '..', 'assets', 'think-it-writer.ico'),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  splash.loadFile(path.join(__dirname, 'splash.html'));
+
   win = new BrowserWindow({
-    width: 1440, height: 940, minWidth: 1050, minHeight: 700,
+    width: 1440, height: 940, minWidth: 1050, minHeight: 700, show: false,
     title: 'Think@IT Writer',
     backgroundColor: '#f3f5f8',
     icon: path.join(__dirname, '..', 'assets', 'think-it-writer.ico'),
@@ -17,6 +27,17 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true
     }
+  });
+  win.once('ready-to-show', () => {
+    if (splash && !splash.isDestroyed()) splash.close();
+    splash = null;
+    if (win && !win.isDestroyed()) win.show();
+  });
+  win.webContents.on('did-fail-load', (_event, code, description) => {
+    console.error('Think@IT Writer failed to load:', code, description);
+    if (splash && !splash.isDestroyed()) splash.close();
+    splash = null;
+    if (win && !win.isDestroyed()) win.show();
   });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.webContents.on('context-menu', (_event, params) => {

@@ -60,83 +60,42 @@
     }
 
     measure() {
-      const style = getComputedStyle(this.editor);
-      const paddingTop = parseFloat(style.paddingTop) || this.marginTop;
-      const paddingBottom = parseFloat(style.paddingBottom) || this.marginBottom;
-      const physicalHeight = PAGE_HEIGHTS[this.pageSize];
-      const pageHeight = this.orientation === 'landscape'
-        ? (this.pageSize === 'A4' ? 794 : 816)
-        : physicalHeight;
-      const header = document.getElementById('headerPreview');
-      const footer = document.getElementById('footerPreview');
-      const bandHeight = (header?.getBoundingClientRect().height || 46) +
-        (footer?.getBoundingClientRect().height || 46);
-      const flowPageHeight = Math.max(300, pageHeight - bandHeight);
-      const usableHeight = Math.max(240, flowPageHeight - paddingTop - paddingBottom);
-
-      // Remove the previous calculated gaps before measuring natural block sizes.
-      const blocks = Array.from(this.editor.children).filter(node =>
-        node.nodeType === Node.ELEMENT_NODE && !node.classList.contains('thinkit-page-break')
-      );
-      blocks.forEach(block => {
-        block.classList.add('thinkit-page-flow-block');
-        block.style.removeProperty('--thinkit-page-flow-gap');
+      const style=getComputedStyle(this.editor);
+      const paddingTop=parseFloat(style.paddingTop)||this.marginTop;
+      const paddingBottom=parseFloat(style.paddingBottom)||this.marginBottom;
+      const pageHeight=this.orientation==='landscape'?(this.pageSize==='A4'?794:this.pageSize==='Letter'?816:1344):PAGE_HEIGHTS[this.pageSize];
+      const header=document.getElementById('headerPreview'),footer=document.getElementById('footerPreview');
+      const headerHeight=header?.getBoundingClientRect().height||0,footerHeight=footer?.getBoundingClientRect().height||0;
+      const writingHeight=Math.max(240,pageHeight-paddingTop-paddingBottom-headerHeight-footerHeight);
+      const blocks=Array.from(this.editor.children).filter(n=>n.nodeType===1&&!n.classList.contains('thinkit-page-break'));
+      blocks.forEach(block=>{
+        if(block.dataset.thinkitBaseMarginTop!==undefined)block.style.marginTop=block.dataset.thinkitBaseMarginTop;
+        else block.dataset.thinkitBaseMarginTop=block.style.marginTop||'';
       });
-
-      const metrics = blocks.map(block => {
-        const rect = block.getBoundingClientRect();
-        const blockStyle = getComputedStyle(block);
-        return {
-          block,
-          height: rect.height / (this.zoom || 1),
-          marginTop: parseFloat(blockStyle.marginTop) || 0,
-          marginBottom: parseFloat(blockStyle.marginBottom) || 0
-        };
-      });
-
-      // Lay out complete paragraphs and other page-sized blocks against the
-      // writable rectangle. Oversized paragraphs/tables are allowed to flow.
-      let flowY = 0;
-      metrics.forEach(item => {
-        flowY += item.marginTop;
-        const pageIndex = Math.floor((paddingTop + flowY) / flowPageHeight);
-        const pageStart = pageIndex * flowPageHeight;
-        const writableBottom = pageStart + flowPageHeight - paddingBottom;
-        const remaining = writableBottom - (pageStart + paddingTop + (flowY - pageIndex * flowPageHeight));
-        const canMoveWhole = item.height > 0 && item.height <= usableHeight;
-        if (canMoveWhole && item.height > remaining + 1) {
-          const gap = Math.max(0, flowPageHeight - ((paddingTop + flowY) % flowPageHeight) + paddingTop);
-          item.block.style.setProperty('--thinkit-page-flow-gap', gap + 'px');
-          flowY += gap;
+      const metrics=blocks.map(block=>{const rect=block.getBoundingClientRect(),cs=getComputedStyle(block);return{block,height:rect.height/(this.zoom||1),marginTop:parseFloat(cs.marginTop)||0,marginBottom:parseFloat(cs.marginBottom)||0};});
+      let flowY=0;
+      metrics.forEach(item=>{
+        flowY+=item.marginTop;
+        const pageOffset=(paddingTop+flowY)%pageHeight;
+        const bottomLimit=pageHeight-paddingBottom-footerHeight;
+        const remaining=bottomLimit-pageOffset;
+        if(item.height>0&&item.height<=writingHeight&&item.height>remaining+1){
+          const gap=Math.max(0,pageHeight-pageOffset+paddingTop+headerHeight);
+          item.block.style.marginTop=(item.marginTop+gap)+'px';flowY+=gap;
         }
-        flowY += item.height + item.marginBottom;
+        flowY+=item.height+item.marginBottom;
       });
-      this.flowContentHeight = flowY;
-
-      const forcedBreaks = this.editor.querySelectorAll(
-        '[style*="break-before:page"], [style*="page-break-before:always"], .thinkit-page-break'
-      ).length;
-      const documentHeight = paddingTop + flowY + paddingBottom;
-      const naturalPages = Math.max(1, Math.ceil(documentHeight / flowPageHeight));
-      const pageCount = Math.max(naturalPages, forcedBreaks + 1);
-      let currentPage = 1;
-      const selection = window.getSelection();
-      if (selection?.rangeCount && this.editor.contains(selection.anchorNode)) {
-        const range = selection.getRangeAt(0).cloneRange();
-        range.collapse(true);
-        const caret = range.getBoundingClientRect();
-        const editorRect = this.editor.getBoundingClientRect();
-        if (caret.height || caret.top) {
-          const y = Math.max(0, (caret.top - editorRect.top) / (this.zoom || 1));
-          currentPage = Math.min(pageCount, Math.max(1, Math.floor(y / flowPageHeight) + 1));
-        }
+      this.flowContentHeight=flowY;
+      const forcedBreaks=this.editor.querySelectorAll('[style*="break-before:page"],[style*="page-break-before:always"],.thinkit-page-break').length;
+      const pageCount=Math.max(1,Math.ceil((paddingTop+flowY+paddingBottom+headerHeight+footerHeight)/pageHeight),forcedBreaks+1);
+      let currentPage=1;const selection=window.getSelection();
+      if(selection?.rangeCount&&this.editor.contains(selection.anchorNode)){
+        const range=selection.getRangeAt(0).cloneRange();range.collapse(true);
+        const caret=range.getBoundingClientRect(),editorRect=this.editor.getBoundingClientRect();
+        if(caret.height||caret.top){const y=Math.max(0,(caret.top-editorRect.top)/(this.zoom||1));currentPage=Math.min(pageCount,Math.max(1,Math.floor(y/pageHeight)+1));}
       }
-      const contentHeight = this.editor.scrollHeight;
-      const result = { pageCount, currentPage, pageHeight, usableHeight, contentHeight };
-      if (!this.last || Object.keys(result).some(key => result[key] !== this.last[key])) {
-        this.last = result;
-        this.onChange(result);
-      }
+      const result={pageCount,currentPage,pageHeight,usableHeight:writingHeight,contentHeight:this.editor.scrollHeight};
+      if(!this.last||Object.keys(result).some(key=>result[key]!==this.last[key])){this.last=result;this.onChange(result);}
       return result;
     }
 

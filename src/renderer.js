@@ -39,7 +39,7 @@ function applyPageLayout(){
  editor.style.padding=pageLayout.margins.top+'px '+pageLayout.margins.right+'px '+pageLayout.margins.bottom+'px '+pageLayout.margins.left+'px';
  $('headerPreview').style.paddingLeft=pageLayout.margins.left+'px';$('headerPreview').style.paddingRight=pageLayout.margins.right+'px';
  $('footerPreview').style.paddingLeft=pageLayout.margins.left+'px';$('footerPreview').style.paddingRight=pageLayout.margins.right+'px';
- if(paginationEngine)paginationEngine.setLayout({pageSize:pageLayout.paperSize,marginTop:pageLayout.margins.top,marginBottom:pageLayout.margins.bottom});
+ if(paginationEngine)paginationEngine.setLayout({pageSize:pageLayout.paperSize,orientation:pageLayout.orientation,marginTop:pageLayout.margins.top,marginBottom:pageLayout.margins.bottom});
  setDirty();
 }
 function setMarginPreset(name){

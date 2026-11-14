@@ -75,6 +75,21 @@
         <button class="ribbon-tool compact" id="indentBtn" title="Increase indent" aria-label="Increase indent"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h11M3 12h11M3 19h11M21 9l-4 3 4 3"/></svg><span>Indent</span></button>
       </div><small>Paragraph</small>
     </div>
+    <div class="ribbon-panel paragraph-spacing-panel">
+      <div class="paragraph-control-grid">
+        <div class="paragraph-control-column">
+          <div class="paragraph-control-heading">Indent</div>
+          <label class="paragraph-number-control"><span class="control-arrow">→</span><span>Left:</span><input id="indentLeft" type="number" min="0" max="20" step="0.1" value="0"><span>cm</span></label>
+          <label class="paragraph-number-control"><span class="control-arrow">←</span><span>Right:</span><input id="indentRight" type="number" min="0" max="20" step="0.1" value="0"><span>cm</span></label>
+        </div>
+        <div class="paragraph-control-column">
+          <div class="paragraph-control-heading">Spacing</div>
+          <label class="paragraph-number-control"><span class="control-arrow spacing-arrow">↕</span><span>Before:</span><input id="spacingBefore" type="number" min="0" max="200" step="1" value="0"><span>pt</span></label>
+          <label class="paragraph-number-control"><span class="control-arrow spacing-arrow">↕</span><span>After:</span><input id="spacingAfter" type="number" min="0" max="200" step="1" value="0"><span>pt</span></label>
+        </div>
+      </div>
+      <small>Paragraph</small>
+    </div>
     <div class="ribbon-panel">
       <div class="toolrow">
         <button class="ribbon-tool" id="clearFormat" title="Clear formatting" aria-label="Clear formatting"><svg class="ico" viewBox="0 0 24 24"><path d="m3 15 9-9 8 8-6 6H6zM13 5l3-3 6 6-3 3M3 21h18"/></svg><span>Clear format</span></button>

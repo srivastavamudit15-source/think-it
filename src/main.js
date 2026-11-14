@@ -137,6 +137,39 @@ function stripWordTocHyperlinks(xml) {
   });
 }
 
+function xmlDecode(value) {
+  return String(value || '').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+function extractWordBookmarks(xml) {
+  const bookmarks = [];
+  const expression = /<w:bookmarkStart\b([^>]*)\/?>/g;
+  let match;
+  while ((match = expression.exec(xml || ''))) {
+    const id = match[1].match(/\bw:id=["']([^"']+)["']/)?.[1];
+    const name = match[1].match(/\bw:name=["']([^"']+)["']/)?.[1];
+    if (id !== undefined && name && !name.startsWith('_')) {
+      bookmarks.push({ id: String(id), name: xmlDecode(name) });
+    }
+  }
+  return bookmarks;
+}
+function ensureWordBookmarkNames(xml) {
+  if (!xml) return xml;
+  // Word requires unique bookmark names; retain existing names and identifiers.
+  const seen = new Set();
+  return xml.replace(/<w:bookmarkStart\b([^>]*)\/?>/g, (tag, attrs) => {
+    const match = attrs.match(/\bw:name=["']([^"']+)["']/);
+    if (!match) return tag;
+    const name = xmlDecode(match[1]);
+    if (!seen.has(name)) { seen.add(name); return tag; }
+    let suffix = 2, candidate = name + '_' + suffix;
+    while (seen.has(candidate)) candidate = name + '_' + (++suffix);
+    seen.add(candidate);
+    return tag.replace(match[0], 'w:name="' + xmlEscape(candidate) + '"');
+  });
+}
+
 function enableWordFieldUpdates(xml) {
   if (!xml) return xml;
   if (xml.includes('<w:updateFields')) return xml.replace(/<w:updateFields[^>]*\/>/, '<w:updateFields w:val="true"/>');

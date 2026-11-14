@@ -220,7 +220,7 @@
     document.querySelectorAll('[data-hf-cmd]').forEach(b=>b.onclick=()=>{byId('hfEditor').focus();document.execCommand(b.dataset.hfCmd,false,null);});
     byId('modalClose').onclick=()=>{byId('modal').classList.remove('modal-wide');closeModal();};
     byId('modalCancel').onclick=()=>{byId('modal').classList.remove('modal-wide');closeModal();};
-    byId('modalApply').onclick=()=>{const action=modalAction;if(action)action();byId('modal').classList.remove('modal-wide');closeModal();};
+    byId('modalApply').onclick=()=>{const action=modalAction;try{if(action)action();}catch(error){console.error('Header/footer update failed:',error);alert('The header or footer could not be updated. Please try again.');}finally{byId('modal').classList.remove('modal-wide');closeModal();}};
   }
   async function populateFonts() {
     const select=byId('fontFamily');if(!select)return;

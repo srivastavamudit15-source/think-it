@@ -23,7 +23,6 @@ function restoreEditorSelection(){
   }
 }
 document.addEventListener('selectionchange',rememberEditorSelection);
-if(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
 editor.addEventListener('mouseup',rememberEditorSelection);
 editor.addEventListener('keyup',rememberEditorSelection);
 const setDirty=()=>{dirty=true;$('savedState').textContent='Unsaved changes';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(async()=>{await window.wordforge.saveRecovery(editor.innerHTML);$('savedState').textContent='Recovery saved';},900);updateStats();};
@@ -220,7 +219,7 @@ function setZoom(v){zoom=Math.min(160,Math.max(60,v));editor.style.zoom=zoom/100
 $('focusBtn').onclick=()=>document.body.classList.toggle('focus-mode');
 $('navBtn').onclick=()=>$('navigation').classList.toggle('hidden');$('closeNav').onclick=()=>$('navigation').classList.add('hidden');$('rulerBtn').onclick=()=>$('ruler').classList.toggle('hidden');
 $('navSearch').oninput=e=>{const q=e.target.value.toLowerCase();$('navResults').innerHTML='';[...editor.querySelectorAll('h1,h2,h3,p')].filter(n=>q&&n.innerText.toLowerCase().includes(q)).slice(0,30).forEach(n=>{const d=document.createElement('div');d.className='nav-result';d.textContent=n.innerText.slice(0,90);d.onclick=()=>{n.scrollIntoView({behavior:'smooth',block:'center'});};$('navResults').appendChild(d);});};
-$('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modalApply').onclick=()=>{if(modalAction)modalAction();closeModal();};
+$('modalClose').onclick=closeModal;$('modalCancel').onclick=closeModal;$('modalApply').onclick=()=>{const action=modalAction;try{if(action)action();}catch(error){console.error('Dialog action failed:',error);alert('The action could not be completed. Please check the entered details and try again.');}finally{closeModal();}};
 editor.addEventListener('input',setDirty);editor.addEventListener('keyup',updateStats);
 window.addEventListener('beforeunload',()=>{if(dirty)window.wordforge.saveRecovery(editor.innerHTML);});
 (async()=>{let savedLanguage='en-GB';try{savedLanguage=localStorage.getItem('thinkit-proofing-language')||'en-GB';}catch{}await setProofingLanguage(savedLanguage);updateStats();})();

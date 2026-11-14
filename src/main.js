@@ -310,8 +310,8 @@ ipcMain.handle('document:open', async () => {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
         documentXml = documentXml.replace(/<w:p\b[^>]*>[\s\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\s\S]*?<\/w:p>/g, '');
       }
-      const importedHeader = zip.file(/word\\/header[0-9]+\\.xml/)[0];
-      const importedFooter = zip.file(/word\\/footer[0-9]+\\.xml/)[0];
+      const importedHeader = zip.file(/word\/header[0-9]+\.xml/)[0];
+      const importedFooter = zip.file(/word\/footer[0-9]+\.xml/)[0];
       const headerHtml = importedHeader ? extractWordPartHtml(await importedHeader.async('string')) : '';
       const footerHtml = importedFooter ? extractWordPartHtml(await importedFooter.async('string')) : '';
       metadata = { ...(metadata || {}), headerHtml: metadata?.headerHtml || headerHtml, footerHtml: metadata?.footerHtml || footerHtml, layout: { ...extractWordPageLayout(originalDocumentXml), ...(metadata?.layout || {}) }, bookmarks: importedBookmarks };

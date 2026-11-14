@@ -124,6 +124,21 @@ function restoreWordFieldMarkers(xml) {
   });
 }
 
+function stripWordTocHyperlinks(xml) {
+  if (!xml) return xml;
+  // Word stores each generated TOC entry in a paragraph styled TOC1, TOC2, etc.
+  // Keep the entry text and its paragraph style, but remove the hyperlink wrapper
+  // and the Hyperlink character style so Mammoth does not turn the contents into
+  // blue, underlined web-style links.
+  return xml.replace(/<w:p\\b[^>]*>[\\s\\S]*?<\\/w:p>/g, paragraph => {
+    if (!/<w:pStyle\\b[^>]*w:val=["']TOC[1-9]["']/.test(paragraph)) return paragraph;
+    return paragraph
+      .replace(/<w:hyperlink\\b[^>]*>/g, '')
+      .replace(/<\\/w:hyperlink>/g, '')
+      .replace(/<w:rStyle\\b[^>]*w:val=["']Hyperlink["'][^>]*\\/>/g, '');
+  });
+}
+
 function enableWordFieldUpdates(xml) {
   if (!xml) return xml;
   if (xml.includes('<w:updateFields')) return xml.replace(/<w:updateFields[^>]*\/>/, '<w:updateFields w:val="true"/>');
@@ -201,6 +216,7 @@ ipcMain.handle('document:open', async () => {
     if (documentFile) {
       let documentXml = await documentFile.async('string');
       documentXml = restoreWordFieldMarkers(documentXml);
+      documentXml = stripWordTocHyperlinks(documentXml);
       const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
       if (metaMatch) {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}

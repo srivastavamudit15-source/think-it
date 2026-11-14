@@ -217,6 +217,18 @@ function injectBookmarkImportMarkers(xml) {
     return tag + '<w:r><w:t>' + marker + '</w:t></w:r>';
   });
 }
+function injectWordRenderedPageBreakMarkers(xml) {
+  let sequence = 0;
+  // Word stores cached layout breaks separately from deliberate page-break runs.
+  // Preserve these as import markers so the editor/PDF renderer can reproduce the
+  // source pagination more closely without treating them as ordinary line breaks.
+  return String(xml || '').replace(/<w:lastRenderedPageBreak\\b[^>]*\\/?\\s*>/g, () =>
+    '<w:t>THINKIT_RENDERED_PAGE_BREAK_' + (++sequence) + '</w:t>');
+}
+function restoreWordRenderedPageBreakMarkers(html) {
+  return String(html || '').replace(/THINKIT_RENDERED_PAGE_BREAK_\\d+/g,
+    '<span class="thinkit-page-break-marker" aria-hidden="true"></span>');
+}
 function restoreBookmarkImportMarkers(html) {
   return String(html || '').replace(/THINKITBOOKMARK\d+X([A-Za-z0-9_]+)/g, (_m, name) =>
     '<span class=\"thinkit-bookmark-anchor\" id=\"' + name + '\" data-thinkit-bookmark=\"' + name + '\"></span>');
@@ -303,6 +315,7 @@ ipcMain.handle('document:open', async () => {
       const originalDocumentXml = documentXml;
       const importedBookmarks = extractWordBookmarks(originalDocumentXml);
       documentXml = injectBookmarkImportMarkers(documentXml);
+      documentXml = injectWordRenderedPageBreakMarkers(documentXml);
       documentXml = restoreWordFieldMarkers(documentXml);
       documentXml = stripWordTocHyperlinks(documentXml);
       const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
@@ -321,7 +334,7 @@ ipcMain.handle('document:open', async () => {
     }
     const mammoth = require('mammoth');
     const converted = await mammoth.convertToHtml({ buffer: docxBuffer });
-    html = restoreBookmarkImportMarkers(converted.value);
+    html = restoreWordRenderedPageBreakMarkers(restoreBookmarkImportMarkers(converted.value));
   } else if (ext === '.txt') {
     html = '<p>' + buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\r?\n/g, '<br>') + '</p>';
   } else {

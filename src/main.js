@@ -126,16 +126,16 @@ function restoreWordFieldMarkers(xml) {
 
 function stripWordTocHyperlinks(xml) {
   if (!xml) return xml;
-  // Use RegExp constructors so escaping survives packaging and minification.
-  const paragraphPattern = new RegExp('<w:p\\\\b[^>]*>[\\\\s\\\\S]*?</w:p>', 'g');
-  const tocStylePattern = new RegExp('<w:pStyle\\\\b[^>]*w:val=["\\']TOC[1-9]["\\']');
-  const hyperlinkOpenPattern = new RegExp('<w:hyperlink\\\\b[^>]*>', 'g');
-  const hyperlinkClosePattern = new RegExp('</w:hyperlink>', 'g');
-  const hyperlinkStylePattern = new RegExp('<w:rStyle\\\\b[^>]*w:val=["\\']Hyperlink["\\'][^>]*/>', 'g');
+  // Keep imported TOC entries as ordinary text rather than blue hyperlinks.
+  const paragraphPattern = new RegExp("<w:p\\\\b[^>]*>[\\\\s\\\\S]*?<\\\\/w:p>", "g");
+  const hyperlinkOpenPattern = new RegExp("<w:hyperlink\\\\b[^>]*>", "g");
+  const hyperlinkClosePattern = new RegExp("</w:hyperlink>", "g");
+  const hyperlinkStylePattern = new RegExp("<w:rStyle\\\\b[^>]*w:val=\\\"Hyperlink\\\"[^>]*/>", "g");
   return xml.replace(paragraphPattern, paragraph => {
-    if (!tocStylePattern.test(paragraph)) return paragraph;
-    return paragraph
-      .replace(hyperlinkOpenPattern, '')
+    const isToc = Array.from({ length: 9 }, (_, i) => `w:val=\"TOC${i + 1}\"`).some(value => paragraph.includes(value))
+      || Array.from({ length: 9 }, (_, i) => `w:val='TOC${i + 1}'`).some(value => paragraph.includes(value));
+    if (!isToc) return paragraph;
+    return paragraph.replace(hyperlinkOpenPattern, '')
       .replace(hyperlinkClosePattern, '')
       .replace(hyperlinkStylePattern, '');
   });

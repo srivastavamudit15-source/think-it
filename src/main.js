@@ -386,7 +386,7 @@ ipcMain.handle('document:print-pdf', async (_e, payload = {}) => {
     'p{margin:0 0 10px;orphans:3;widows:3}h1{font-size:24pt;margin:0 0 18px;break-after:avoid-page;page-break-after:avoid}h2{font-size:18pt;margin:14px 0 10px;break-after:avoid-page;page-break-after:avoid}h3{font-size:14pt;margin:12px 0 8px;break-after:avoid-page;page-break-after:avoid}h4{break-after:avoid-page;page-break-after:avoid}' +
     'img{max-width:100%;height:auto;break-inside:avoid}table{border-collapse:collapse;width:100%;max-width:100%;break-inside:auto;page-break-inside:auto;margin:10px 0}' +
     'tr{break-inside:avoid;page-break-inside:avoid}td,th{border:1px solid #888;padding:6px}' +
-    '.thinkit-generated-field{break-inside:auto}.thinkit-page-break{break-before:page;page-break-before:always;height:0}.thinkit-toc-link{display:flex;gap:6px;width:100%;color:inherit;text-decoration:none}.thinkit-toc-leader{border-bottom:1px dotted #777;flex:1}' +
+    '.thinkit-generated-field{break-inside:auto}.thinkit-page-break{break-before:page;page-break-before:always;height:0}.thinkit-page-break-marker{display:block;height:0;break-before:page;page-break-before:always}.thinkit-toc-link{display:flex;gap:6px;width:100%;color:inherit;text-decoration:none}.thinkit-toc-leader{border-bottom:1px dotted #777;flex:1}' +
     '@page{size:' + pageSize + ' ' + (layout.orientation === 'landscape' ? 'landscape' : 'portrait') + ';margin:0}' +
     '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
   const documentHtml = '<!doctype html><html><head>' + existingHead + printCss + '</head><body>' + body + '</body></html>';

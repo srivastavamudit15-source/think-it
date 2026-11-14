@@ -141,6 +141,15 @@ function xmlDecode(value) {
   return String(value || '').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
+function extractWordPartHtml(xml) {
+  if (!xml) return '';
+  const paragraphs = String(xml).match(/<w:p\b[\s\S]*?<\/w:p>/g) || [];
+  const decode = value => xmlDecode(String(value || '').replace(/<[^>]+>/g, ''));
+  return paragraphs.map(paragraph => {
+    const runs = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map(match => decode(match[1])).join('');
+    return runs.trim() ? '<p>' + runs.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>' : '';
+  }).filter(Boolean).join('');
+}
 function extractWordPageLayout(xml) {
   const section = String(xml || '').match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/)?.[0] || String(xml || '');
   const size = section.match(/<w:pgSz\b([^>]*)\/?\s*>/);
@@ -301,7 +310,11 @@ ipcMain.handle('document:open', async () => {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
         documentXml = documentXml.replace(/<w:p\b[^>]*>[\s\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\s\S]*?<\/w:p>/g, '');
       }
-      metadata = { ...(metadata || {}), layout: { ...extractWordPageLayout(originalDocumentXml), ...(metadata?.layout || {}) }, bookmarks: importedBookmarks };
+      const importedHeader = zip.file(/word\\/header[0-9]+\\.xml/)[0];
+      const importedFooter = zip.file(/word\\/footer[0-9]+\\.xml/)[0];
+      const headerHtml = importedHeader ? extractWordPartHtml(await importedHeader.async('string')) : '';
+      const footerHtml = importedFooter ? extractWordPartHtml(await importedFooter.async('string')) : '';
+      metadata = { ...(metadata || {}), headerHtml: metadata?.headerHtml || headerHtml, footerHtml: metadata?.footerHtml || footerHtml, layout: { ...extractWordPageLayout(originalDocumentXml), ...(metadata?.layout || {}) }, bookmarks: importedBookmarks };
       // Always pass the sanitised XML to Mammoth, even when no Think@IT metadata exists.
       zip.file('word/document.xml', documentXml);
       docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });

@@ -141,6 +141,33 @@ function xmlDecode(value) {
   return String(value || '').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
+function extractWordPageLayout(xml) {
+  const section = String(xml || '').match(/<w:sectPr\\b[\\s\\S]*?<\\/w:sectPr>/)?.[0] || String(xml || '');
+  const size = section.match(/<w:pgSz\\b([^>]*)\\/?\\s*>/);
+  const margins = section.match(/<w:pgMar\\b([^>]*)\\/?\\s*>/);
+  const attr = (source, name) => source?.match(new RegExp('\\\\bw:' + name + '=["\\']([^"\\']+)["\\']'))?.[1];
+  const widthTwips = Number(attr(size?.[1], 'w'));
+  const heightTwips = Number(attr(size?.[1], 'h'));
+  const toPx = value => Math.round(Number(value) * 96 / 1440);
+  let paperSize = 'A4';
+  if (widthTwips && heightTwips) {
+    const w = Math.min(widthTwips, heightTwips), h = Math.max(widthTwips, heightTwips);
+    if (Math.abs(w - 12240) < 80 && Math.abs(h - 15840) < 80) paperSize = 'Letter';
+    else if (Math.abs(w - 12240) < 80 && Math.abs(h - 20160) < 80) paperSize = 'Legal';
+  }
+  const width = widthTwips || 11906, height = heightTwips || 16838;
+  return {
+    paperSize,
+    orientation: width > height ? 'landscape' : 'portrait',
+    marginPreset: 'custom',
+    margins: {
+      top: toPx(attr(margins?.[1], 'top') || 1440),
+      right: toPx(attr(margins?.[1], 'right') || 1440),
+      bottom: toPx(attr(margins?.[1], 'bottom') || 1440),
+      left: toPx(attr(margins?.[1], 'left') || 1440)
+    }
+  };
+}
 function extractWordBookmarks(xml) {
   const bookmarks = [];
   const expression = /<w:bookmarkStart\b([^>]*)\/?>/g;
@@ -274,7 +301,7 @@ ipcMain.handle('document:open', async () => {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
         documentXml = documentXml.replace(/<w:p\b[^>]*>[\s\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\s\S]*?<\/w:p>/g, '');
       }
-      metadata = { ...(metadata || {}), bookmarks: importedBookmarks };
+      metadata = { ...(metadata || {}), layout: { ...extractWordPageLayout(originalDocumentXml), ...(metadata?.layout || {}) }, bookmarks: importedBookmarks };
       // Always pass the sanitised XML to Mammoth, even when no Think@IT metadata exists.
       zip.file('word/document.xml', documentXml);
       docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });
@@ -329,12 +356,12 @@ ipcMain.handle('document:print-pdf', async (_e, payload = {}) => {
   const existingHead = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] || '';
   const printCss = '<meta charset="utf-8"><style>' +
     '*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#222}' +
-    'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.35;overflow-wrap:anywhere}' +
-    'p{orphans:3;widows:3}h1,h2,h3,h4{break-after:avoid-page;page-break-after:avoid}' +
-    'img{max-width:100%;height:auto}table{border-collapse:collapse;max-width:100%;break-inside:auto;page-break-inside:auto}' +
+    'body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.45;overflow-wrap:anywhere}' +
+    'p{margin:0 0 10px;orphans:3;widows:3}h1{font-size:24pt;margin:0 0 18px;break-after:avoid-page;page-break-after:avoid}h2{font-size:18pt;margin:14px 0 10px;break-after:avoid-page;page-break-after:avoid}h3{font-size:14pt;margin:12px 0 8px;break-after:avoid-page;page-break-after:avoid}h4{break-after:avoid-page;page-break-after:avoid}' +
+    'img{max-width:100%;height:auto;break-inside:avoid}table{border-collapse:collapse;width:100%;max-width:100%;break-inside:auto;page-break-inside:auto;margin:10px 0}' +
     'tr{break-inside:avoid;page-break-inside:avoid}td,th{border:1px solid #888;padding:6px}' +
-    '.thinkit-generated-field{break-inside:avoid}.thinkit-page-break{break-before:page;page-break-before:always}' +
-    '@page{size:' + pageSize + ' ' + (layout.orientation === 'landscape' ? 'landscape' : 'portrait') + '}' +
+    '.thinkit-generated-field{break-inside:auto}.thinkit-page-break{break-before:page;page-break-before:always;height:0}.thinkit-toc-link{display:flex;gap:6px;width:100%;color:inherit;text-decoration:none}.thinkit-toc-leader{border-bottom:1px dotted #777;flex:1}' +
+    '@page{size:' + pageSize + ' ' + (layout.orientation === 'landscape' ? 'landscape' : 'portrait') + ';margin:0}' +
     '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
   const documentHtml = '<!doctype html><html><head>' + existingHead + printCss + '</head><body>' + body + '</body></html>';
   await fs.writeFile(temp, documentHtml, 'utf8');

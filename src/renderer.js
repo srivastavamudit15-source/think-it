@@ -48,7 +48,7 @@ function setMarginPreset(name){
   showModal('Custom Margins',form,()=>{const v=['Top','Bottom','Left','Right'].map(k=>Number($('margin'+k).value));if(v.some(x=>!Number.isFinite(x)||x<0||x>10))throw new Error('Margins must be between 0 and 10 cm.');pageLayout.margins={top:v[0]*96/2.54,bottom:v[1]*96/2.54,left:v[2]*96/2.54,right:v[3]*96/2.54};pageLayout.marginPreset='custom';applyPageLayout();});return;}
  pageLayout.marginPreset=name;pageLayout.margins={...(pagePresets[name]||pagePresets.normal)};applyPageLayout();
 }
-function updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;}
+function updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;document.dispatchEvent(new CustomEvent('thinkit:pagecount',{detail:{pageCount:total,pageHeight:metrics?.pageHeight||1122}}));}
 function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;const metrics=paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1};updatePageStatus(metrics);}
 if(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
 function showModal(title,html,action){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalApply').style.display='';$('modalApply').textContent='Apply';$('modalCancel').textContent='Cancel';$('modal').classList.remove('hidden');modalAction=action;}

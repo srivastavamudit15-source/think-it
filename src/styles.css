@@ -254,3 +254,6 @@
   height:var(--thinkit-page-flow-gap,0px);
   pointer-events:none;
 }
+
+/* Imported Word pagination markers retained from last-rendered page breaks. */
+.thinkit-page-break-marker{display:block;height:0;break-before:page;page-break-before:always;}

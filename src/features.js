@@ -165,7 +165,7 @@
         const pageHeight=Number(window.thinkitPagination?.pageHeights?.A4)||1122;
         const editorTop=editor.getBoundingClientRect().top;
         const page=Math.max(1,Math.floor(Math.max(0,node.getBoundingClientRect().top-editorTop)/pageHeight)+1);
-        return '<p class="thinkit-toc-entry level-'+level+'"><span class="thinkit-toc-label">'+esc(node.innerText.trim())+'</span><span class="thinkit-toc-leader"></span><span class="thinkit-toc-page">'+page+'</span></p>';
+        return '<p class="thinkit-toc-entry level-'+level+'"><a class="thinkit-toc-link" href="#'+esc(node.id)+'"><span class="thinkit-toc-label">'+esc(node.innerText.trim())+'</span><span class="thinkit-toc-leader"></span><span class="thinkit-toc-page">'+page+'</span></a></p>';
       });
     } else {
       const label={tables:'Table',figures:'Figure',charts:'Chart'}[type];
@@ -273,6 +273,17 @@
     });
     return '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}p.thinkit-caption{text-align:center}h1{mso-outline-level:1}h2{mso-outline-level:2}h3{mso-outline-level:3}</style></head><body>'+clone.innerHTML+'</body></html>';
   }
+  function getPdfExportHtml() {
+    const clone=editor.cloneNode(true);
+    clone.querySelectorAll('[data-thinkit-sequence]').forEach(node=>{
+      node.textContent=node.dataset.thinkitNumber||node.textContent;
+    });
+    clone.querySelectorAll('.thinkit-bookmark-anchor').forEach(node=>{
+      node.removeAttribute('contenteditable');
+    });
+    const styles='body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.45;color:#222}p{margin:0 0 10px;orphans:3;widows:3}h1{font-size:24pt;margin:0 0 18px;break-after:avoid-page}h2{font-size:18pt;margin:14px 0 10px;break-after:avoid-page}h3{font-size:14pt;margin:12px 0 8px;break-after:avoid-page}h4{break-after:avoid-page}table{border-collapse:collapse;width:100%;margin:10px 0;max-width:100%}td,th{border:1px solid #888;padding:6px}tr{break-inside:avoid}img{max-width:100%;height:auto;break-inside:avoid}.thinkit-page-break{break-before:page;page-break-before:always;height:0}.thinkit-generated-field{break-inside:auto}.thinkit-toc-entry{display:flex;gap:6px;align-items:baseline}.thinkit-toc-link{display:flex;gap:6px;align-items:baseline;width:100%;color:inherit;text-decoration:none}.thinkit-toc-leader{border-bottom:1px dotted #777;flex:1;min-width:12px}.thinkit-toc-page{white-space:nowrap}.thinkit-toc-entry.level-2{padding-left:18px}.thinkit-toc-entry.level-3{padding-left:36px}.thinkit-toc-entry.level-4{padding-left:54px}';
+    return '<!doctype html><html><head><meta charset="utf-8"><style>'+styles+'</style></head><body>'+clone.innerHTML+'</body></html>';
+  }
   function getDocumentMeta(){return {references,citationStyle,headerHtml,footerHtml,showPageNumber};}
   function restoreImportedMarkup() {
     Array.from(editor.querySelectorAll('p')).forEach(node=>{
@@ -330,7 +341,7 @@
     populateFonts();
   }
   window.thinkitFeatures={
-    getExportHtml,getDocumentMeta,applyDocumentMeta,resetDocument,
+    getExportHtml,getPdfExportHtml,getDocumentMeta,applyDocumentMeta,resetDocument,
     getHeaderHtml:()=>headerHtml,getFooterHtml:()=>footerHtml,getShowPageNumber:()=>showPageNumber
   };
   initialise();

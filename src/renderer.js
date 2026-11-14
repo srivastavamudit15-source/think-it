@@ -2,6 +2,8 @@ const editor=document.getElementById('editor');
 const $=id=>document.getElementById(id);
 let currentPath=null,dirty=false,zoom=100,modalAction=null,autosaveTimer,proofingLanguage='en-GB';
 let lastEditorRange=null;
+const pagePresets={normal:{top:96,bottom:96,left:96,right:96},narrow:{top:48,bottom:48,left:48,right:48},moderate:{top:96,bottom:96,left:72,right:96},wide:{top:96,bottom:96,left:192,right:192},mirrored:{top:96,bottom:96,left:120,right:96}};
+let pageLayout={paperSize:'A4',orientation:'portrait',marginPreset:'normal',margins:{...pagePresets.normal}};
 function rememberEditorSelection(){
   const selection=window.getSelection();
   if(selection&&selection.rangeCount&&editor.contains(selection.anchorNode)&&editor.contains(selection.focusNode)){
@@ -29,6 +31,20 @@ const setDirty=()=>{dirty=true;$('savedState').textContent='Unsaved changes';cle
 const exec=(cmd,value=null)=>{restoreEditorSelection();document.execCommand(cmd,false,value);setDirty();rememberEditorSelection();};
 const fullHtml=()=>`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.45}table{border-collapse:collapse}td,th{border:1px solid #888;padding:6px}</style></head><body>${editor.innerHTML}</body></html>`;
 let paginationEngine=null;
+function applyPageLayout(){
+ const sizes={A4:[794,1122],Letter:[816,1056],Legal:[816,1344]};let dims=sizes[pageLayout.paperSize]||sizes.A4,w=dims[0],h=dims[1];
+ if(pageLayout.orientation==='landscape'){const old=w;w=h;h=old;}
+ const sheet=$('documentSheet');sheet.style.width=w+'px';sheet.style.minHeight=h+'px';editor.style.width='100%';
+ editor.style.padding=pageLayout.margins.top+'px '+pageLayout.margins.right+'px '+pageLayout.margins.bottom+'px '+pageLayout.margins.left+'px';
+ if(paginationEngine)paginationEngine.setLayout({pageSize:pageLayout.paperSize,marginTop:pageLayout.margins.top,marginBottom:pageLayout.margins.bottom});
+ setDirty();
+}
+function setMarginPreset(name){
+ if(name==='custom'){const m=pageLayout.margins,cm=v=>(v/96*2.54).toFixed(2);
+  const form='<p class="ref-help">Enter page margins in centimetres.</p><div class="ref-form-grid"><label>Top (cm)<input id="marginTop" type="number" min="0" max="10" step="0.01" value="'+cm(m.top)+'"></label><label>Bottom (cm)<input id="marginBottom" type="number" min="0" max="10" step="0.01" value="'+cm(m.bottom)+'"></label><label>Left (cm)<input id="marginLeft" type="number" min="0" max="10" step="0.01" value="'+cm(m.left)+'"></label><label>Right (cm)<input id="marginRight" type="number" min="0" max="10" step="0.01" value="'+cm(m.right)+'"></label></div>';
+  showModal('Custom Margins',form,()=>{const v=['Top','Bottom','Left','Right'].map(k=>Number($('margin'+k).value));if(v.some(x=>!Number.isFinite(x)||x<0||x>10))throw new Error('Margins must be between 0 and 10 cm.');pageLayout.margins={top:v[0]*96/2.54,bottom:v[1]*96/2.54,left:v[2]*96/2.54,right:v[3]*96/2.54};pageLayout.marginPreset='custom';applyPageLayout();});return;}
+ pageLayout.marginPreset=name;pageLayout.margins={...(pagePresets[name]||pagePresets.normal)};applyPageLayout();
+}
 function updatePageStatus(metrics){const current=metrics?.currentPage||1;const total=metrics?.pageCount||1;$('pageStatus').textContent=`Page ${current} of ${total}`;}
 function updateStats(){const text=editor.innerText||'';const words=text.trim()?text.trim().split(/\s+/).length:0;$('wordStatus').textContent=`${words} words`;$('charStatus').textContent=`${text.length} characters`;const metrics=paginationEngine?paginationEngine.measure():{currentPage:1,pageCount:1};updatePageStatus(metrics);}
 if(window.thinkitPagination){paginationEngine=window.thinkitPagination.create(editor,updatePageStatus);}
@@ -190,9 +206,9 @@ $('undoBtn').onclick=()=>exec('undo');$('redoBtn').onclick=()=>exec('redo');
 $('outdentBtn').onclick=()=>exec('outdent');$('indentBtn').onclick=()=>exec('indent');
 $('clearFormat').onclick=()=>exec('removeFormat');
 $('newBtn').onclick=()=>{if(dirty&&!confirm('Start a new document? Unsaved changes may be lost.'))return;editor.innerHTML='<p><br></p>';currentPath=null;$('documentName').textContent='Untitled document';if(window.thinkitFeatures)window.thinkitFeatures.resetDocument();dirty=false;setDirty();};
-$('saveBtn').onclick=async()=>{const result=await window.wordforge.save({html:window.thinkitFeatures?window.thinkitFeatures.getExportHtml():fullHtml(),metadata:window.thinkitFeatures?window.thinkitFeatures.getDocumentMeta():{},headerHtml:window.thinkitFeatures?window.thinkitFeatures.getHeaderHtml():'',footerHtml:window.thinkitFeatures?window.thinkitFeatures.getFooterHtml():'',showPageNumber:window.thinkitFeatures?window.thinkitFeatures.getShowPageNumber():false,suggestedName:currentPath?currentPath.split(/[\\/]/).pop().replace(/\.[^.]+$/,'')+'.docx':'Document.docx',format:'docx'});if(!result.canceled){currentPath=result.filePath;$('documentName').textContent=result.filePath.split(/[\\/]/).pop();dirty=false;$('savedState').textContent='Saved';}};
+$('saveBtn').onclick=async()=>{const result=await window.wordforge.save({html:window.thinkitFeatures?window.thinkitFeatures.getExportHtml():fullHtml(),metadata:{...(window.thinkitFeatures?window.thinkitFeatures.getDocumentMeta():{}),layout:pageLayout},headerHtml:window.thinkitFeatures?window.thinkitFeatures.getHeaderHtml():'',footerHtml:window.thinkitFeatures?window.thinkitFeatures.getFooterHtml():'',showPageNumber:window.thinkitFeatures?window.thinkitFeatures.getShowPageNumber():false,suggestedName:currentPath?currentPath.split(/[\\/]/).pop().replace(/\.[^.]+$/,'')+'.docx':'Document.docx',format:'docx'});if(!result.canceled){currentPath=result.filePath;$('documentName').textContent=result.filePath.split(/[\\/]/).pop();dirty=false;$('savedState').textContent='Saved';}};
 $('openBtn').onclick=async()=>{const result=await window.wordforge.open();if(!result.canceled){editor.innerHTML=result.html;currentPath=result.filePath;$('documentName').textContent=result.filePath.split(/[\\/]/).pop();if(window.thinkitFeatures)window.thinkitFeatures.applyDocumentMeta(result.metadata||null);if(result.metadata&&result.metadata.layout){pageLayout={...pageLayout,...result.metadata.layout,margins:{...pageLayout.margins,...result.metadata.layout.margins}};$('marginSelect').value=pageLayout.marginPreset||'normal';$('orientation').value=pageLayout.orientation||'portrait';$('paperSize').value=pageLayout.paperSize||'A4';applyPageLayout();}dirty=false;$('savedState').textContent='Opened';updateStats();}};
-$('exportBtn').onclick=async()=>{const result=await window.wordforge.printPdf(fullHtml());if(!result.canceled){$('savedState').textContent='PDF exported';}};
+$('exportBtn').onclick=async()=>{const result=await window.wordforge.printPdf(fullHtml(),{paperSize:pageLayout.paperSize,orientation:pageLayout.orientation,margins:pageLayout.margins});if(!result.canceled){$('savedState').textContent='PDF exported';}};
 $('printBtn').onclick=()=>window.print();
 $('tableBtn').onclick=()=>showModal('Insert table','<label>Rows</label><input id="rows" type="number" min="1" max="30" value="3"><label>Columns</label><input id="cols" type="number" min="1" max="12" value="3">',()=>{let r=Math.min(30,Math.max(1,+$('rows').value)),c=Math.min(12,Math.max(1,+$('cols').value));let h='<table><tbody>';for(let i=0;i<r;i++){h+='<tr>';for(let j=0;j<c;j++)h+='<td><br></td>';h+='</tr>';}h+='</tbody></table><p><br></p>';exec('insertHTML',h);});
 $('imageBtn').onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>exec('insertImage',reader.result);reader.readAsDataURL(f);};inp.click();};
@@ -203,9 +219,10 @@ $('footerBtn').onclick=()=>exec('insertHTML','<div style="border-top:1px solid #
 $('pageNoBtn').onclick=()=>exec('insertHTML','<span class="page-number">Page 1</span>');
 $('dateBtn').onclick=()=>exec('insertText',new Date().toLocaleString('en-AU'));
 $('hrBtn').onclick=()=>exec('insertHorizontalRule');
-$('marginSelect').onchange=e=>{const v={normal:'96px 92px',narrow:'48px 48px',wide:'120px 130px'}[e.target.value];editor.style.padding=v;setDirty();};
-$('orientation').onchange=e=>{editor.style.width=e.target.value==='landscape'?'1056px':'816px';setDirty();};
-$('paperSize').onchange=e=>{editor.style.width=e.target.value==='Letter'?'816px':'816px';setDirty();};
+$('marginSelect').onchange=e=>setMarginPreset(e.target.value);
+$('orientation').onchange=e=>{pageLayout.orientation=e.target.value;applyPageLayout();};
+$('paperSize').onchange=e=>{pageLayout.paperSize=e.target.value;applyPageLayout();};
+applyPageLayout();
 $('columnsBtn').onclick=()=>{editor.style.columnCount='2';editor.style.columnGap='36px';setDirty();};$('oneColumnBtn').onclick=()=>{editor.style.columnCount='1';setDirty();};
 $('findBtn').onclick=()=>showModal('Find and replace','<label>Find</label><input id="findText"><label>Replace with</label><input id="replaceText">',()=>{const a=$('findText').value,b=$('replaceText').value;if(!a)return;const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(n=>{if(n.nodeValue.includes(a))n.nodeValue=n.nodeValue.split(a).join(b);});setDirty();});
 $('spellBtn').onclick=()=>{editor.focus();editor.spellcheck=true;alert('Spelling is enabled for '+(proofingLanguage==='en-GB'?'British English':'US English')+'. Right-click an underlined word to view suggestions or add it to your dictionary.');};

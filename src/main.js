@@ -133,6 +133,7 @@ function enableWordFieldUpdates(xml) {
 ipcMain.handle('document:save', async (_e, payload) => {
   const { html, suggestedName, format, metadata = {}, headerHtml = '', footerHtml = '', showPageNumber = false } = payload;
   const layout=metadata.layout||{};const m=layout.margins||{top:96,bottom:96,left:96,right:96};
+  const layout=metadata.layout||{};const m=layout.margins||{top:96,bottom:96,left:96,right:96};
   const ext = format === 'html' ? 'html' : 'docx';
   const result = await dialog.showSaveDialog(win, {
     title: 'Save document',

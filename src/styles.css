@@ -237,10 +237,12 @@
 .repeated-page-header{padding-top:18px;border-bottom:1px solid #edf0f4}
 .repeated-page-footer{padding-top:7px;padding-bottom:12px;border-top:1px solid #edf0f4}
 
-/* Real editing-flow spacer: paragraph starts move into the next page's writing area. */
-#editor>.thinkit-page-flow-block::before{
-  content:"";
-  display:block;
-  height:var(--thinkit-page-flow-gap,0px);
-  pointer-events:none;
-}
+
+/* Word-like contents entries: readable labels, dotted leaders and page numbers. */
+.thinkit-toc-entry{display:flex;align-items:baseline;gap:6px;margin:5px 0;line-height:1.5;color:#222}
+.thinkit-toc-entry.level-2{padding-left:20px}
+.thinkit-toc-entry.level-3{padding-left:40px}
+.thinkit-toc-label{flex:0 1 auto}
+.thinkit-toc-leader{flex:1 1 auto;border-bottom:1px dotted #777;min-width:18px;transform:translateY(-3px)}
+.thinkit-toc-page{flex:0 0 2em;text-align:right;font-variant-numeric:tabular-nums}
+.paragraph-spacing-panel{min-width:330px}

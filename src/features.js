@@ -200,10 +200,31 @@
       setDirty();refreshGeneratedFields(false);
     });
   }
+  let previewPageCount=1,previewPageHeight=1122;
+  function renderRepeatingPageBands(){
+    const host=byId('repeatingPageBands');if(!host)return;
+    host.innerHTML='';
+    const headerContent=headerHtml||'';
+    const footerContent=(footerHtml||'')+(showPageNumber?'<div class="page-number-preview">Page <span class="preview-page-number"></span></div>':'');
+    for(let page=2;page<=previewPageCount;page++){
+      if(headerContent){
+        const header=document.createElement('div');header.className='repeated-page-header';header.style.top=((page-1)*previewPageHeight)+'px';header.innerHTML=headerContent;host.appendChild(header);
+      }
+      if(footerContent){
+        const footer=document.createElement('div');footer.className='repeated-page-footer';footer.style.top=(page*previewPageHeight-64)+'px';footer.innerHTML=footerContent;const number=footer.querySelector('.preview-page-number');if(number)number.textContent=String(page);host.appendChild(footer);
+      }
+    }
+  }
+  document.addEventListener('thinkit:pagecount',event=>{
+    previewPageCount=Math.max(1,event.detail?.pageCount||1);
+    previewPageHeight=event.detail?.pageHeight||1122;
+    renderRepeatingPageBands();
+  });
   function updateHeaderFooterPreview() {
     const header=byId('headerPreview'),footer=byId('footerPreview');
     if(header)header.innerHTML=headerHtml||'';
-    if(footer)footer.innerHTML=(footerHtml||'')+(showPageNumber?'<div class="page-number-preview">Automatic page number in PDF and Word export</div>':'');
+    if(footer)footer.innerHTML=(footerHtml||'')+(showPageNumber?'<div class="page-number-preview">Page 1</div>':'');
+    renderRepeatingPageBands();
   }
   function editHeaderFooter(kind) {
     const isHeader=kind==='header',label=isHeader?'Header':'Footer',current=isHeader?headerHtml:footerHtml;

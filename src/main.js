@@ -170,6 +170,22 @@ function ensureWordBookmarkNames(xml) {
   });
 }
 
+function injectBookmarkImportMarkers(xml) {
+  let sequence = 0;
+  return String(xml || '').replace(/<w:bookmarkStart\b([^>]*)\/?\s*>/g, (tag, attrs) => {
+    const id = attrs.match(/\bw:id=[\"']([^\"']+)[\"']/)?.[1];
+    const name = attrs.match(/\bw:name=[\"']([^\"']+)[\"']/)?.[1];
+    if (id == null || !name || name.startsWith('_')) return tag;
+    const safe = xmlDecode(name).replace(/[^A-Za-z0-9_]/g, '_');
+    const marker = 'THINKITBOOKMARK' + (++sequence) + 'X' + safe;
+    return tag + '<w:r><w:t>' + marker + '</w:t></w:r>';
+  });
+}
+function restoreBookmarkImportMarkers(html) {
+  return String(html || '').replace(/THINKITBOOKMARK\d+X([A-Za-z0-9_]+)/g, (_m, name) =>
+    '<span class=\"thinkit-bookmark-anchor\" id=\"' + name + '\" data-thinkit-bookmark=\"' + name + '\"></span>');
+}
+
 function enableWordFieldUpdates(xml) {
   if (!xml) return xml;
   if (xml.includes('<w:updateFields')) return xml.replace(/<w:updateFields[^>]*\/>/, '<w:updateFields w:val="true"/>');
@@ -250,6 +266,7 @@ ipcMain.handle('document:open', async () => {
       let documentXml = await documentFile.async('string');
       const originalDocumentXml = documentXml;
       const importedBookmarks = extractWordBookmarks(originalDocumentXml);
+      documentXml = injectBookmarkImportMarkers(documentXml);
       documentXml = restoreWordFieldMarkers(documentXml);
       documentXml = stripWordTocHyperlinks(documentXml);
       const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
@@ -264,7 +281,7 @@ ipcMain.handle('document:open', async () => {
     }
     const mammoth = require('mammoth');
     const converted = await mammoth.convertToHtml({ buffer: docxBuffer });
-    html = converted.value;
+    html = restoreBookmarkImportMarkers(converted.value);
   } else if (ext === '.txt') {
     html = '<p>' + buffer.toString('utf8').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\r?\n/g, '<br>') + '</p>';
   } else {

@@ -69,16 +69,55 @@
         : physicalHeight;
       const header = document.getElementById('headerPreview');
       const footer = document.getElementById('footerPreview');
-      const bandHeight = (header?.getBoundingClientRect().height || 46) + (footer?.getBoundingClientRect().height || 46);
+      const bandHeight = (header?.getBoundingClientRect().height || 46) +
+        (footer?.getBoundingClientRect().height || 46);
       const flowPageHeight = Math.max(300, pageHeight - bandHeight);
       const usableHeight = Math.max(240, flowPageHeight - paddingTop - paddingBottom);
-      this.applyPageFlow(flowPageHeight, paddingTop, paddingBottom, usableHeight);
-      const contentHeight = Math.max(this.editor.scrollHeight, this.editor.clientHeight);
+
+      // Remove the previous calculated gaps before measuring natural block sizes.
+      const blocks = Array.from(this.editor.children).filter(node =>
+        node.nodeType === Node.ELEMENT_NODE && !node.classList.contains('thinkit-page-break')
+      );
+      blocks.forEach(block => {
+        block.classList.add('thinkit-page-flow-block');
+        block.style.removeProperty('--thinkit-page-flow-gap');
+      });
+
+      const metrics = blocks.map(block => {
+        const rect = block.getBoundingClientRect();
+        const blockStyle = getComputedStyle(block);
+        return {
+          block,
+          height: rect.height / (this.zoom || 1),
+          marginTop: parseFloat(blockStyle.marginTop) || 0,
+          marginBottom: parseFloat(blockStyle.marginBottom) || 0
+        };
+      });
+
+      // Lay out complete paragraphs and other page-sized blocks against the
+      // writable rectangle. Oversized paragraphs/tables are allowed to flow.
+      let flowY = 0;
+      metrics.forEach(item => {
+        flowY += item.marginTop;
+        const pageIndex = Math.floor((paddingTop + flowY) / flowPageHeight);
+        const pageStart = pageIndex * flowPageHeight;
+        const writableBottom = pageStart + flowPageHeight - paddingBottom;
+        const remaining = writableBottom - (pageStart + paddingTop + (flowY - pageIndex * flowPageHeight));
+        const canMoveWhole = item.height > 0 && item.height <= usableHeight;
+        if (canMoveWhole && item.height > remaining + 1) {
+          const gap = Math.max(0, flowPageHeight - ((paddingTop + flowY) % flowPageHeight) + paddingTop);
+          item.block.style.setProperty('--thinkit-page-flow-gap', gap + 'px');
+          flowY += gap;
+        }
+        flowY += item.height + item.marginBottom;
+      });
+      this.flowContentHeight = flowY;
+
       const forcedBreaks = this.editor.querySelectorAll(
         '[style*="break-before:page"], [style*="page-break-before:always"], .thinkit-page-break'
       ).length;
-      const flowingContentHeight = Math.max(0, contentHeight - paddingTop - paddingBottom);
-      const naturalPages = Math.max(1, Math.ceil(flowingContentHeight / usableHeight));
+      const documentHeight = paddingTop + flowY + paddingBottom;
+      const naturalPages = Math.max(1, Math.ceil(documentHeight / flowPageHeight));
       const pageCount = Math.max(naturalPages, forcedBreaks + 1);
       let currentPage = 1;
       const selection = window.getSelection();
@@ -88,43 +127,17 @@
         const caret = range.getBoundingClientRect();
         const editorRect = this.editor.getBoundingClientRect();
         if (caret.height || caret.top) {
-          const y = Math.max(0, (caret.top - editorRect.top) / (this.zoom || 1) - paddingTop);
+          const y = Math.max(0, (caret.top - editorRect.top) / (this.zoom || 1));
           currentPage = Math.min(pageCount, Math.max(1, Math.floor(y / flowPageHeight) + 1));
         }
       }
+      const contentHeight = this.editor.scrollHeight;
       const result = { pageCount, currentPage, pageHeight, usableHeight, contentHeight };
       if (!this.last || Object.keys(result).some(key => result[key] !== this.last[key])) {
         this.last = result;
         this.onChange(result);
       }
       return result;
-    }
-
-    applyPageFlow(pageHeight, paddingTop, paddingBottom, usableHeight) {
-      const blocks = Array.from(this.editor.children).filter(node =>
-        node.nodeType === Node.ELEMENT_NODE && !node.classList.contains('thinkit-page-break')
-      );
-      blocks.forEach(block => {
-        block.classList.add('thinkit-page-flow-block');
-        block.style.removeProperty('--thinkit-page-flow-gap');
-      });
-      const editorTop = this.editor.getBoundingClientRect().top;
-      blocks.forEach(block => {
-        const rect = block.getBoundingClientRect();
-        const top = (rect.top - editorTop) / (this.zoom || 1);
-        const height = rect.height / (this.zoom || 1);
-        const pageIndex = Math.max(0, Math.floor(Math.max(0, top - paddingTop) / pageHeight));
-        const pageBottom = (pageIndex + 1) * pageHeight - paddingBottom;
-        const nextPageTop = (pageIndex + 1) * pageHeight + paddingTop;
-        const remaining = pageBottom - top;
-        // Keep a paragraph together when it can fit on one page. If it would
-        // run into the footer margin, move its first line to the next writing area.
-        if (height <= usableHeight && remaining > 0 && height > remaining + 2) {
-          block.style.setProperty('--thinkit-page-flow-gap', Math.max(0, nextPageTop - top) + 'px');
-        } else if (remaining <= 0) {
-          block.style.setProperty('--thinkit-page-flow-gap', Math.max(0, nextPageTop - top) + 'px');
-        }
-      });
     }
 
     destroy() {

@@ -207,6 +207,49 @@ $('highlightColor').oninput=e=>exec('hiliteColor',e.target.value);
 $('styleSelect').onchange=e=>exec('formatBlock',e.target.value);
 $('undoBtn').onclick=()=>exec('undo');$('redoBtn').onclick=()=>exec('redo');
 $('outdentBtn').onclick=()=>exec('outdent');$('indentBtn').onclick=()=>exec('indent');
+function selectedParagraphs(){
+ const selection=window.getSelection();
+ let node=selection&&selection.rangeCount?selection.getRangeAt(0).commonAncestorContainer:editor;
+ if(node.nodeType===Node.TEXT_NODE)node=node.parentElement;
+ let block=node.closest?.('p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,div');
+ if(!block||!editor.contains(block))block=editor.querySelector('p,h1,h2,h3,li,blockquote,pre,div')||editor;
+ const range=selection&&selection.rangeCount?selection.getRangeAt(0):null;
+ const blocks=[...editor.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,div')];
+ if(!range||range.collapsed)return [block];
+ const matched=blocks.filter(el=>{try{return range.intersectsNode(el);}catch{return false;}});
+ return matched.length?matched:[block];
+}
+function paragraphStyleValue(element,property){
+ const value=parseFloat(getComputedStyle(element)[property])||0;
+ return value;
+}
+function syncParagraphControls(){
+ const blocks=selectedParagraphs(),first=blocks[0];if(!first)return;
+ const cm=px=>Math.max(0,px/96*2.54),pt=px=>Math.max(0,px*0.75);
+ $('indentLeft').value=cm(paragraphStyleValue(first,'marginLeft')).toFixed(2);
+ $('indentRight').value=cm(paragraphStyleValue(first,'marginRight')).toFixed(2);
+ $('spacingBefore').value=pt(paragraphStyleValue(first,'marginTop')).toFixed(1);
+ $('spacingAfter').value=pt(paragraphStyleValue(first,'marginBottom')).toFixed(1);
+}
+function applyParagraphControl(id,property,unit){
+ const input=$(id),value=Number(input.value);
+ if(!Number.isFinite(value)||value<0){input.value='0';return;}
+ const max=unit==='cm'?20:200,clamped=Math.min(max,value);
+ input.value=String(clamped);
+ const cssValue=unit==='cm'?(clamped/2.54*96)+'px':clamped+'pt';
+ restoreEditorSelection();
+ const blocks=selectedParagraphs();
+ blocks.forEach(block=>{block.style[property]=cssValue;});
+ setDirty();rememberEditorSelection();
+}
+[['indentLeft','marginLeft','cm'],['indentRight','marginRight','cm'],['spacingBefore','marginTop','pt'],['spacingAfter','marginBottom','pt']].forEach(([id,property,unit])=>{
+ $(id).addEventListener('change',()=>applyParagraphControl(id,property,unit));
+ $(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applyParagraphControl(id,property,unit);editor.focus({preventScroll:true});}});
+});
+document.addEventListener('selectionchange',()=>{if(!document.activeElement?.matches?.('.paragraph-number-control input'))syncParagraphControls();});
+editor.addEventListener('mouseup',syncParagraphControls);
+editor.addEventListener('keyup',syncParagraphControls);
+
 $('clearFormat').onclick=()=>exec('removeFormat');
 $('newBtn').onclick=()=>{if(dirty&&!confirm('Start a new document? Unsaved changes may be lost.'))return;editor.innerHTML='<p><br></p>';currentPath=null;$('documentName').textContent='Untitled document';if(window.thinkitFeatures)window.thinkitFeatures.resetDocument();dirty=false;setDirty();};
 $('saveBtn').onclick=async()=>{const result=await window.wordforge.save({html:window.thinkitFeatures?window.thinkitFeatures.getExportHtml():fullHtml(),metadata:{...(window.thinkitFeatures?window.thinkitFeatures.getDocumentMeta():{}),layout:pageLayout},headerHtml:window.thinkitFeatures?window.thinkitFeatures.getHeaderHtml():'',footerHtml:window.thinkitFeatures?window.thinkitFeatures.getFooterHtml():'',showPageNumber:window.thinkitFeatures?window.thinkitFeatures.getShowPageNumber():false,suggestedName:currentPath?currentPath.split(/[\\/]/).pop().replace(/\.[^.]+$/,'')+'.docx':'Document.docx',format:'docx'});if(!result.canceled){currentPath=result.filePath;$('documentName').textContent=result.filePath.split(/[\\/]/).pop();dirty=false;$('savedState').textContent='Saved';}};

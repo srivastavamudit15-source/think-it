@@ -22,7 +22,14 @@
       this.frame = 0;
       this.observer = new ResizeObserver(() => this.schedule());
       this.observer.observe(editor);
-      this.mutationObserver = new MutationObserver(() => this.schedule());
+      this.mutationObserver = new MutationObserver(records => {
+        // Pagination's own spacer styles must not recursively schedule layout passes.
+        if (records.length && records.every(record =>
+          record.target?.classList?.contains('thinkit-page-flow-block') &&
+          (record.attributeName === 'style' || record.attributeName === 'class')
+        )) return;
+        this.schedule();
+      });
       this.mutationObserver.observe(editor, {
         subtree: true, childList: true, characterData: true, attributes: true,
         attributeFilter: ['style', 'class', 'colspan', 'rowspan']

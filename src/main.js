@@ -206,9 +206,11 @@ ipcMain.handle('document:save', async (_e, payload) => {
     const zip = await JSZip.loadAsync(buffer);
     let documentXml = await zip.file('word/document.xml').async('string');
     documentXml = patchWordFields(documentXml);
+    documentXml = ensureWordBookmarkNames(documentXml);
     const documentMetadata = {
       references: Array.isArray(metadata.references) ? metadata.references : [],
       citationStyle: metadata.citationStyle || 'apa7',
+      bookmarks: extractWordBookmarks(documentXml),
       headerHtml: headerHtml || '',
       footerHtml: footerHtml || '',
       showPageNumber: !!showPageNumber,
@@ -246,6 +248,8 @@ ipcMain.handle('document:open', async () => {
     const documentFile = zip.file('word/document.xml');
     if (documentFile) {
       let documentXml = await documentFile.async('string');
+      const originalDocumentXml = documentXml;
+      const importedBookmarks = extractWordBookmarks(originalDocumentXml);
       documentXml = restoreWordFieldMarkers(documentXml);
       documentXml = stripWordTocHyperlinks(documentXml);
       const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
@@ -253,6 +257,7 @@ ipcMain.handle('document:open', async () => {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
         documentXml = documentXml.replace(/<w:p\b[^>]*>[\s\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\s\S]*?<\/w:p>/g, '');
       }
+      metadata = { ...(metadata || {}), bookmarks: importedBookmarks };
       // Always pass the sanitised XML to Mammoth, even when no Think@IT metadata exists.
       zip.file('word/document.xml', documentXml);
       docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });

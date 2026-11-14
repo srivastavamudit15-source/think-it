@@ -159,9 +159,13 @@
     let title='', entries=[];
     if(type==='toc') {
       title='Table of Contents';
+      assignHeadingIds();
       entries=headingNodes().map(node=>{
         const level=Number(node.tagName.slice(1));
-        return '<p class="thinkit-toc-entry level-'+level+'"><a href="#'+esc(node.id)+'">'+esc(node.innerText.trim())+'</a></p>';
+        const pageHeight=Number(window.thinkitPagination?.pageHeights?.A4)||1122;
+        const editorTop=editor.getBoundingClientRect().top;
+        const page=Math.max(1,Math.floor(Math.max(0,node.getBoundingClientRect().top-editorTop)/pageHeight)+1);
+        return '<p class="thinkit-toc-entry level-'+level+'"><span class="thinkit-toc-label">'+esc(node.innerText.trim())+'</span><span class="thinkit-toc-leader"></span><span class="thinkit-toc-page">'+page+'</span></p>';
       });
     } else {
       const label={tables:'Table',figures:'Figure',charts:'Chart'}[type];

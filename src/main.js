@@ -132,6 +132,7 @@ function enableWordFieldUpdates(xml) {
 
 ipcMain.handle('document:save', async (_e, payload) => {
   const { html, suggestedName, format, metadata = {}, headerHtml = '', footerHtml = '', showPageNumber = false } = payload;
+  const layout=metadata.layout||{};const m=layout.margins||{top:96,bottom:96,left:96,right:96};
   const ext = format === 'html' ? 'html' : 'docx';
   const result = await dialog.showSaveDialog(win, {
     title: 'Save document',
@@ -149,8 +150,8 @@ ipcMain.handle('document:save', async (_e, payload) => {
     const hasHeader = !!(headerHtml && headerHtml.replace(/<[^>]+>/g, '').trim());
     const hasFooter = !!((footerHtml && footerHtml.replace(/<[^>]+>/g, '').trim()) || showPageNumber);
     const options = {
-      pageSize: { width: 8.27 * 1440, height: 11.69 * 1440 },
-      margins: { top: 1440, right: 1440, bottom: 1440, left: 1440, header: 720, footer: 720 },
+      pageSize: (layout.paperSize==='Letter'?{width:8.5*1440,height:11*1440}:layout.paperSize==='Legal'?{width:8.5*1440,height:14*1440}:{width:8.27*1440,height:11.69*1440}),
+      margins: { top: Math.round((m.top||0)*15), right: Math.round((m.right||0)*15), bottom: Math.round((m.bottom||0)*15), left: Math.round((m.left||0)*15), header: 720, footer: 720 },
       header: hasHeader, footer: hasFooter, pageNumber: !!showPageNumber,
       headerType: 'default', footerType: 'default',
       font: 'Calibri', fontSize: 24, lang: 'en-GB'
@@ -246,13 +247,15 @@ ipcMain.handle('proofing:set-language', async (_e, language) => {
     dictionaryAvailable: session.defaultSession.availableSpellCheckerLanguages.includes(language)
   };
 });
-ipcMain.handle('document:print-pdf', async (_e, html) => {
+ipcMain.handle('document:print-pdf', async (_e, html, layout = {}) => {
   const { BrowserWindow } = require('electron');
   const printWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
   const temp = path.join(app.getPath('temp'), `wordforge-print-${Date.now()}.html`);
   await fs.writeFile(temp, html, 'utf8');
   await printWin.loadFile(temp);
-  const data = await printWin.webContents.printToPDF({ printBackground: true, pageSize: 'A4', margins: { top: 0.6, bottom: 0.6, left: 0.7, right: 0.7 } });
+  const pageSize=layout.paperSize==='Letter'?'Letter':layout.paperSize==='Legal'?'Legal':'A4';
+  const m=layout.margins||{top:96,bottom:96,left:96,right:96};
+  const data = await printWin.webContents.printToPDF({ printBackground: true, pageSize, landscape:layout.orientation==='landscape', preferCSSPageSize:true, margins: { top:(m.top??96)/96, bottom:(m.bottom??96)/96, left:(m.left??96)/96, right:(m.right??96)/96 } });
   const result = await dialog.showSaveDialog(win, { defaultPath: 'Document.pdf', filters: [{ name: 'PDF', extensions: ['pdf'] }] });
   if (!result.canceled && result.filePath) await fs.writeFile(result.filePath, data);
   await printWin.close();

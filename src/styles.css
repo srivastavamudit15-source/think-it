@@ -160,9 +160,9 @@
 
 /* A visible page-sheet with editable header/footer previews; Word export uses repeating section parts. */
 .document-sheet {
-  width: 816px;
+  width: 794px;
   max-width: 100%;
-  min-height: 1056px;
+  min-height: 1122px;
   align-self: center;
   flex: 0 0 auto;
   display: flex;

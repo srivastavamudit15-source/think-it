@@ -246,3 +246,11 @@
 .thinkit-toc-leader{flex:1 1 auto;border-bottom:1px dotted #777;min-width:18px;transform:translateY(-3px)}
 .thinkit-toc-page{flex:0 0 2em;text-align:right;font-variant-numeric:tabular-nums}
 .paragraph-spacing-panel{min-width:330px}
+
+/* Pagination spacers are visual layout only; they never alter the paragraph's formatting. */
+#editor>.thinkit-page-flow-block::before{
+  content:"";
+  display:block;
+  height:var(--thinkit-page-flow-gap,0px);
+  pointer-events:none;
+}

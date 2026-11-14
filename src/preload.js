@@ -6,6 +6,6 @@ contextBridge.exposeInMainWorld('wordforge', {
   loadRecovery: () => ipcRenderer.invoke('recovery:load'),
   setProofingLanguage: (language) => ipcRenderer.invoke('proofing:set-language', language),
   getInstalledFonts: () => ipcRenderer.invoke('system:list-fonts'),
-  printPdf: (html) => ipcRenderer.invoke('document:print-pdf', html),
+  printPdf: (payload) => ipcRenderer.invoke('document:print-pdf', payload),
   showFile: (filePath) => ipcRenderer.invoke('app:show-file', filePath)
 });

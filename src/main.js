@@ -133,7 +133,6 @@ function enableWordFieldUpdates(xml) {
 ipcMain.handle('document:save', async (_e, payload) => {
   const { html, suggestedName, format, metadata = {}, headerHtml = '', footerHtml = '', showPageNumber = false } = payload;
   const layout=metadata.layout||{};const m=layout.margins||{top:96,bottom:96,left:96,right:96};
-  const layout=metadata.layout||{};const m=layout.margins||{top:96,bottom:96,left:96,right:96};
   const ext = format === 'html' ? 'html' : 'docx';
   const result = await dialog.showSaveDialog(win, {
     title: 'Save document',
@@ -166,7 +165,8 @@ ipcMain.handle('document:save', async (_e, payload) => {
       citationStyle: metadata.citationStyle || 'apa7',
       headerHtml: headerHtml || '',
       footerHtml: footerHtml || '',
-      showPageNumber: !!showPageNumber
+      showPageNumber: !!showPageNumber,
+      layout
     };
     const encodedMetadata = Buffer.from(JSON.stringify(documentMetadata), 'utf8').toString('base64');
     const hiddenMetadataParagraph = '<w:p><w:r><w:rPr><w:vanish/><w:sz w:val="2"/></w:rPr><w:t>THINKIT_META:' + encodedMetadata + '</w:t></w:r></w:p>';
@@ -248,19 +248,49 @@ ipcMain.handle('proofing:set-language', async (_e, language) => {
     dictionaryAvailable: session.defaultSession.availableSpellCheckerLanguages.includes(language)
   };
 });
-ipcMain.handle('document:print-pdf', async (_e, html, layout = {}) => {
-  const { BrowserWindow } = require('electron');
+ipcMain.handle('document:print-pdf', async (_e, payload = {}) => {
+  const { html = '', layout = {}, headerHtml = '', footerHtml = '', showPageNumber = false } = payload;
   const printWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
-  const temp = path.join(app.getPath('temp'), `wordforge-print-${Date.now()}.html`);
-  await fs.writeFile(temp, html, 'utf8');
-  await printWin.loadFile(temp);
-  const pageSize=layout.paperSize==='Letter'?'Letter':layout.paperSize==='Legal'?'Legal':'A4';
-  const m=layout.margins||{top:96,bottom:96,left:96,right:96};
-  const data = await printWin.webContents.printToPDF({ printBackground: true, pageSize, landscape:layout.orientation==='landscape', preferCSSPageSize:true, margins: { top:(m.top??96)/96, bottom:(m.bottom??96)/96, left:(m.left??96)/96, right:(m.right??96)/96 } });
-  const result = await dialog.showSaveDialog(win, { defaultPath: 'Document.pdf', filters: [{ name: 'PDF', extensions: ['pdf'] }] });
-  if (!result.canceled && result.filePath) await fs.writeFile(result.filePath, data);
-  await printWin.close();
-  try { await fs.unlink(temp); } catch {}
-  return { canceled: result.canceled, filePath: result.filePath };
+  const temp = path.join(app.getPath('temp'), 'thinkit-print-' + Date.now() + '.html');
+  const pageSize = ['A4', 'Letter', 'Legal'].includes(layout.paperSize) ? layout.paperSize : 'A4';
+  const margins = layout.margins || { top: 96, bottom: 96, left: 96, right: 96 };
+  const inches = value => Math.max(0, Number(value) || 0) / 96;
+  const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
+  const existingHead = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] || '';
+  const printCss = '<meta charset="utf-8"><style>' +
+    '*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#222}' +
+    'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.35;overflow-wrap:anywhere}' +
+    'p{orphans:3;widows:3}h1,h2,h3,h4{break-after:avoid-page;page-break-after:avoid}' +
+    'img{max-width:100%;height:auto}table{border-collapse:collapse;max-width:100%;break-inside:auto;page-break-inside:auto}' +
+    'tr{break-inside:avoid;page-break-inside:avoid}td,th{border:1px solid #888;padding:6px}' +
+    '.thinkit-generated-field{break-inside:avoid}.thinkit-page-break{break-before:page;page-break-before:always}' +
+    '@page{size:' + pageSize + ' ' + (layout.orientation === 'landscape' ? 'landscape' : 'portrait') + '}' +
+    '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
+  const documentHtml = '<!doctype html><html><head>' + existingHead + printCss + '</head><body>' + body + '</body></html>';
+  await fs.writeFile(temp, documentHtml, 'utf8');
+  try {
+    await printWin.loadFile(temp);
+    const hasHeader = !!String(headerHtml).replace(/<[^>]+>/g, '').trim();
+    const hasFooter = !!String(footerHtml).replace(/<[^>]+>/g, '').trim();
+    const displayHeaderFooter = hasHeader || hasFooter || !!showPageNumber;
+    const headerTemplate = hasHeader
+      ? '<div style="width:100%;padding:0 0.2in;font:9pt Calibri,Arial,sans-serif;color:#555;">' + headerHtml + '</div>'
+      : '<div></div>';
+    const pageCounter = showPageNumber ? '<span class="pageNumber"></span> / <span class="totalPages"></span>' : '';
+    const footerTemplate = displayHeaderFooter
+      ? '<div style="width:100%;padding:0 0.2in;font:9pt Calibri,Arial,sans-serif;color:#555;display:flex;justify-content:space-between;"><span>' + (footerHtml || '') + '</span><span>' + pageCounter + '</span></div>'
+      : '<div></div>';
+    const data = await printWin.webContents.printToPDF({
+      printBackground: true, pageSize, landscape: layout.orientation === 'landscape',
+      preferCSSPageSize: false, displayHeaderFooter, headerTemplate, footerTemplate,
+      margins: { top: inches(margins.top), bottom: inches(margins.bottom), left: inches(margins.left), right: inches(margins.right) }
+    });
+    const result = await dialog.showSaveDialog(win, { defaultPath: 'Document.pdf', filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (!result.canceled && result.filePath) await fs.writeFile(result.filePath, data);
+    return { canceled: result.canceled, filePath: result.filePath };
+  } finally {
+    if (!printWin.isDestroyed()) printWin.close();
+    try { await fs.unlink(temp); } catch {}
+  }
 });
 ipcMain.handle('app:show-file', async (_e, filePath) => shell.showItemInFolder(filePath));

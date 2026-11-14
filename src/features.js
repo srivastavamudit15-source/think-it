@@ -203,14 +203,14 @@
   function updateHeaderFooterPreview() {
     const header=byId('headerPreview'),footer=byId('footerPreview');
     if(header)header.innerHTML=headerHtml||'';
-    if(footer)footer.innerHTML=(footerHtml||'')+(showPageNumber?'<div class="page-number-preview">Automatic page number in Word export</div>':'');
+    if(footer)footer.innerHTML=(footerHtml||'')+(showPageNumber?'<div class="page-number-preview">Automatic page number in PDF and Word export</div>':'');
   }
   function editHeaderFooter(kind) {
     const isHeader=kind==='header',label=isHeader?'Header':'Footer',current=isHeader?headerHtml:footerHtml;
     const markup='<p class="hf-note">This is the document’s default '+label.toLowerCase()+' and will repeat on every page in the exported Word document.</p>'+
       '<div class="hf-toolbar"><button type="button" data-hf-cmd="bold"><b>B</b></button><button type="button" data-hf-cmd="italic"><i>I</i></button><button type="button" data-hf-cmd="underline"><u>U</u></button><button type="button" data-hf-cmd="justifyLeft">Align left</button><button type="button" data-hf-cmd="justifyCenter">Centre</button><button type="button" data-hf-cmd="justifyRight">Align right</button></div>'+
       '<div id="hfEditor" class="hf-editor" contenteditable="true">'+(current||'<p><br></p>')+'</div>'+
-      '<p class="hf-note">Use Insert &gt; Page Number to add automatic Word page numbering to the footer.</p>';
+      '<p class="hf-note">Use Insert &gt; Page Number to add automatic numbering to the PDF and Word footers.</p>';
     showModal('Edit '+label,markup,()=>{
       const value=byId('hfEditor').innerHTML.trim();
       if(isHeader)headerHtml=value;else footerHtml=value;
@@ -300,7 +300,7 @@
     byId('footerPreview').ondblclick=()=>editHeaderFooter('footer');
     byId('pageNoBtn').onclick=()=>{
       showPageNumber=!showPageNumber;byId('pageNoBtn').classList.toggle('primary',showPageNumber);
-      updateHeaderFooterPreview();setDirty();alert(showPageNumber?'Automatic page numbering will be added to the Word footer.':'Automatic page numbering is disabled.');
+      updateHeaderFooterPreview();setDirty();alert(showPageNumber?'Automatic page numbering will be added to the PDF and Word footers.':'Automatic page numbering is disabled.');
     };
     populateFonts();
   }

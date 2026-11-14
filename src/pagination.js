@@ -55,13 +55,13 @@
       const paddingTop = parseFloat(style.paddingTop) || this.marginTop;
       const paddingBottom = parseFloat(style.paddingBottom) || this.marginBottom;
       const pageHeight = PAGE_HEIGHTS[this.pageSize];
-      const declaredContentHeight = parseFloat(style.minHeight) || (pageHeight - paddingTop - paddingBottom);
-      const usableHeight = Math.max(240, Math.min(declaredContentHeight, pageHeight - paddingTop - paddingBottom));
+      const usableHeight = Math.max(240, pageHeight - paddingTop - paddingBottom);
       const contentHeight = Math.max(this.editor.scrollHeight, this.editor.clientHeight);
       const forcedBreaks = this.editor.querySelectorAll(
         '[style*="break-before:page"], [style*="page-break-before:always"], .thinkit-page-break'
       ).length;
-      const naturalPages = Math.max(1, Math.ceil(contentHeight / usableHeight));
+      const flowingContentHeight = Math.max(0, contentHeight - paddingTop - paddingBottom);
+      const naturalPages = Math.max(1, Math.ceil(flowingContentHeight / usableHeight));
       const pageCount = Math.max(naturalPages, forcedBreaks + 1);
       let currentPage = 1;
       const selection = window.getSelection();
@@ -71,7 +71,7 @@
         const caret = range.getBoundingClientRect();
         const editorRect = this.editor.getBoundingClientRect();
         if (caret.height || caret.top) {
-          const y = Math.max(0, (caret.top - editorRect.top) / (this.zoom || 1));
+          const y = Math.max(0, (caret.top - editorRect.top) / (this.zoom || 1) - paddingTop);
           currentPage = Math.min(pageCount, Math.max(1, Math.floor(y / usableHeight) + 1));
         }
       }

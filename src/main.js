@@ -219,14 +219,15 @@ function injectBookmarkImportMarkers(xml) {
 }
 function injectWordRenderedPageBreakMarkers(xml) {
   let sequence = 0;
-  // Word stores cached layout breaks separately from deliberate page-break runs.
-  // Preserve these as import markers so the editor/PDF renderer can reproduce the
-  // source pagination more closely without treating them as ordinary line breaks.
-  return String(xml || '').replace(/<w:lastRenderedPageBreak\\b[^>]*\\/?\\s*>/g, () =>
-    '<w:t>THINKIT_RENDERED_PAGE_BREAK_' + (++sequence) + '</w:t>');
+  // Preserve both deliberate page breaks and Word's cached layout breaks.
+  // The cached breaks help reproduce the pagination of the source DOCX.
+  return String(xml || '').replace(
+    /<w:lastRenderedPageBreak\\b[^>]*\\/?\\s*>|<w:br\\b(?=[^>]*w:type=["']page["'])[^>]*\\/?\\s*>/g,
+    () => '<w:t>THINKIT_PAGE_BREAK_' + (++sequence) + '</w:t>'
+  );
 }
 function restoreWordRenderedPageBreakMarkers(html) {
-  return String(html || '').replace(/THINKIT_RENDERED_PAGE_BREAK_\\d+/g,
+  return String(html || '').replace(/THINKIT_PAGE_BREAK_\\d+/g,
     '<span class="thinkit-page-break-marker" aria-hidden="true"></span>');
 }
 function restoreBookmarkImportMarkers(html) {

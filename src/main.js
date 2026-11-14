@@ -126,15 +126,18 @@ function restoreWordFieldMarkers(xml) {
 
 function stripWordTocHyperlinks(xml) {
   if (!xml) return xml;
-  // Word stores generated TOC entries in paragraphs styled TOC1, TOC2, etc.
-  // Preserve the text and paragraph style, but remove the hyperlink wrapper
-  // and character style so imported contents remain ordinary formatted text.
-  return xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, paragraph => {
-    if (!/<w:pStyle\b[^>]*w:val=["']TOC[1-9]["']/.test(paragraph)) return paragraph;
+  // Use RegExp constructors so escaping survives packaging and minification.
+  const paragraphPattern = new RegExp('<w:p\\\\b[^>]*>[\\\\s\\\\S]*?</w:p>', 'g');
+  const tocStylePattern = new RegExp('<w:pStyle\\\\b[^>]*w:val=["\\']TOC[1-9]["\\']');
+  const hyperlinkOpenPattern = new RegExp('<w:hyperlink\\\\b[^>]*>', 'g');
+  const hyperlinkClosePattern = new RegExp('</w:hyperlink>', 'g');
+  const hyperlinkStylePattern = new RegExp('<w:rStyle\\\\b[^>]*w:val=["\\']Hyperlink["\\'][^>]*/>', 'g');
+  return xml.replace(paragraphPattern, paragraph => {
+    if (!tocStylePattern.test(paragraph)) return paragraph;
     return paragraph
-      .replace(/<w:hyperlink\b[^>]*>/g, '')
-      .replace(/<\/w:hyperlink>/g, '')
-      .replace(/<w:rStyle\b[^>]*w:val=["']Hyperlink["'][^>]*\/>/g, '');
+      .replace(hyperlinkOpenPattern, '')
+      .replace(hyperlinkClosePattern, '')
+      .replace(hyperlinkStylePattern, '');
   });
 }
 

@@ -126,18 +126,14 @@ function restoreWordFieldMarkers(xml) {
 
 function stripWordTocHyperlinks(xml) {
   if (!xml) return xml;
-  // Keep imported TOC entries as ordinary text rather than blue hyperlinks.
-  const paragraphPattern = new RegExp("<w:p\\\\b[^>]*>[\\\\s\\\\S]*?<\\\\/w:p>", "g");
-  const hyperlinkOpenPattern = new RegExp("<w:hyperlink\\\\b[^>]*>", "g");
-  const hyperlinkClosePattern = new RegExp("</w:hyperlink>", "g");
-  const hyperlinkStylePattern = new RegExp("<w:rStyle\\\\b[^>]*w:val=\\\"Hyperlink\\\"[^>]*/>", "g");
-  return xml.replace(paragraphPattern, paragraph => {
-    const isToc = Array.from({ length: 9 }, (_, i) => `w:val=\"TOC${i + 1}\"`).some(value => paragraph.includes(value))
-      || Array.from({ length: 9 }, (_, i) => `w:val='TOC${i + 1}'`).some(value => paragraph.includes(value));
+  // Remove hyperlink wrappers only from Word TOC paragraphs, preserving text.
+  return xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, paragraph => {
+    const isToc = /<w:pStyle\b[^>]*w:val=["']TOC[1-9]["']/.test(paragraph);
     if (!isToc) return paragraph;
-    return paragraph.replace(hyperlinkOpenPattern, '')
-      .replace(hyperlinkClosePattern, '')
-      .replace(hyperlinkStylePattern, '');
+    return paragraph
+      .replace(/<w:hyperlink\b[^>]*>/g, '')
+      .replace(/<\/w:hyperlink>/g, '')
+      .replace(/<w:rStyle\b[^>]*w:val=["']Hyperlink["'][^>]*\/>/g, '');
   });
 }
 
@@ -223,9 +219,10 @@ ipcMain.handle('document:open', async () => {
       if (metaMatch) {
         try { metadata = JSON.parse(Buffer.from(metaMatch[1], 'base64').toString('utf8')); } catch {}
         documentXml = documentXml.replace(/<w:p\b[^>]*>[\s\S]*?THINKIT_META:[A-Za-z0-9+/=]+[\s\S]*?<\/w:p>/g, '');
-        zip.file('word/document.xml', documentXml);
-        docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });
       }
+      // Always pass the sanitised XML to Mammoth, even when no Think@IT metadata exists.
+      zip.file('word/document.xml', documentXml);
+      docxBuffer = await zip.generateAsync({ type: 'nodebuffer' });
     }
     const mammoth = require('mammoth');
     const converted = await mammoth.convertToHtml({ buffer: docxBuffer });

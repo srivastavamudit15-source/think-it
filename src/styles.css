@@ -257,3 +257,13 @@
 
 /* Imported Word pagination markers retained from last-rendered page breaks. */
 .thinkit-page-break-marker{display:block;height:0;break-before:page;page-break-before:always;}
+
+
+/* Navigation pane bookmark list */
+.nav-section-label{margin:14px 0 6px;color:#687384;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.nav-section-label:first-of-type{margin-top:4px}
+.nav-bookmarks{margin-bottom:10px}
+.nav-bookmark{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.nav-empty{padding:8px 2px;color:#8792a1;font-size:11px}
+.thinkit-bookmark-anchor{display:inline-block;width:0;height:0;overflow:visible}
+.thinkit-bookmark-highlight{outline:3px solid #f0c34e;background:#fff4c2}

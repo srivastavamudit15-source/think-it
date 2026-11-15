@@ -124,6 +124,15 @@ function restoreWordFieldMarkers(xml) {
   });
 }
 
+function stripWordTocResultParagraphs(xml) {
+  // When a Word TOC field is converted into Think@IT's live TOC, remove
+  // the cached TOC1-TOC9 result paragraphs so the list is not printed twice.
+  if (!/\[\[THINKIT_FIELD_toc\]\]/.test(xml)) return xml;
+  return xml.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, paragraph =>
+    /<w:pStyle\b[^>]*w:val=["']TOC[1-9]["']/.test(paragraph) ? '' : paragraph
+  );
+}
+
 function stripWordTocHyperlinks(xml) {
   if (!xml) return xml;
   // Remove hyperlink wrappers only from Word TOC paragraphs, preserving text.
@@ -321,6 +330,7 @@ ipcMain.handle('document:open', async () => {
       documentXml = injectBookmarkImportMarkers(documentXml);
       documentXml = injectWordRenderedPageBreakMarkers(documentXml);
       documentXml = restoreWordFieldMarkers(documentXml);
+      documentXml = stripWordTocResultParagraphs(documentXml);
       documentXml = stripWordTocHyperlinks(documentXml);
       const metaMatch = documentXml.match(/THINKIT_META:([A-Za-z0-9+/=]+)/);
       if (metaMatch) {
@@ -391,7 +401,7 @@ ipcMain.handle('document:print-pdf', async (_e, payload = {}) => {
     'img{max-width:100%;height:auto;break-inside:avoid}table{border-collapse:collapse;width:100%;max-width:100%;break-inside:auto;page-break-inside:auto;margin:10px 0}' +
     'tr{break-inside:avoid;page-break-inside:avoid}td,th{border:1px solid #888;padding:6px}' +
     '.thinkit-generated-field{break-inside:auto}.thinkit-page-break{break-before:page;page-break-before:always;height:0}.thinkit-page-break-marker{display:block;height:0;break-before:page;page-break-before:always}.thinkit-toc-link{display:flex;gap:6px;width:100%;color:inherit;text-decoration:none}.thinkit-toc-leader{border-bottom:1px dotted #777;flex:1}' +
-    '@page{size:' + pageSize + ' ' + (layout.orientation === 'landscape' ? 'landscape' : 'portrait') + ';margin:0}' +
+    '@page{size:' + pageSize + ' ' + (layout.orientation === 'landscape' ? 'landscape' : 'portrait') + '}' +
     '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
   const documentHtml = '<!doctype html><html><head>' + existingHead + printCss + '</head><body>' + body + '</body></html>';
   await fs.writeFile(temp, documentHtml, 'utf8');

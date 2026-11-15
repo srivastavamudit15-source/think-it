@@ -6,6 +6,8 @@ on:
       - 'ThinkIT-PDF-Reader/**'
       - '.github/workflows/build-thinkit-pdf-reader.yml'
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -41,11 +43,12 @@ jobs:
           $items = @('src','scripts','pdf-engine','package.json','package-lock.json','README.md','THIRD_PARTY_NOTICES.md','THIRD_PARTY_DEPENDENCIES.txt','Licences')
           $existing = $items | Where-Object { Test-Path $_ }
           Compress-Archive -Path $existing -DestinationPath "release/$source" -Force
-      - uses: actions/upload-artifact@v6
+      - name: Publish installers and source as a GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Think-IT-PDF-Edit-Windows
-          path: |
+          tag_name: pdf-edit-build-${{ github.run_number }}
+          name: Think@IT PDF Edit build ${{ github.run_number }}
+          prerelease: true
+          files: |
             ThinkIT-PDF-Reader/release/*.exe
             ThinkIT-PDF-Reader/release/*-Source.zip
-          if-no-files-found: error
-          retention-days: 30

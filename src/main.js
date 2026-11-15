@@ -225,7 +225,7 @@ function injectWordRenderedPageBreakMarkers(xml) {
   // Preserve both deliberate page breaks and Word's cached layout breaks.
   // The cached breaks help reproduce the pagination of the source DOCX.
   return String(xml || '').replace(
-    /<w:lastRenderedPageBreak\\b[^>]*\\/?\\s*>|<w:br\\b(?=[^>]*w:type=["']page["'])[^>]*\\/?\\s*>/g,
+    new RegExp("<w:lastRenderedPageBreak\\\\b[^>]*\\\\/?\\\\s*>|<w:br\\\\b(?=[^>]*w:type=[\\\"']page[\\\"'])[^>]*\\\\/?\\\\s*>", "g"),
     () => '<w:t>THINKIT_PAGE_BREAK_' + (++sequence) + '</w:t>'
   );
 }

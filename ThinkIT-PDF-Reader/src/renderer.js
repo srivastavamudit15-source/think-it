@@ -38,7 +38,8 @@ async function loadDocument(bytes) {
     await page.render({canvasContext:ctx,viewport}).promise;
     const overlay=document.createElement('div'); overlay.className='overlay'; overlay.style.width=viewport.width+'px'; overlay.style.height=viewport.height+'px';
     wrap.append(canvas,overlay); $('pages').append(wrap);
-    pageViews.push({page,wrap,canvas,overlay,viewport});
+    const textContent = await page.getTextContent();
+    pageViews.push({page,wrap,canvas,overlay,viewport,textItems:textContent.items||[],textStyles:textContent.styles||{}});
     overlay.addEventListener('pointerdown', e=>startMark(e,n,overlay));
   }
   await loadBookmarks(); await showProperties(); updateMarkDisplay(); setPage(1);
@@ -72,11 +73,18 @@ function recordAction(action){history.push(action);redoStack=[];updateHistoryBut
 function updateHistoryButtons(){if($('undoBtn'))$('undoBtn').disabled=!history.length;if($('redoBtn'))$('redoBtn').disabled=!redoStack.length;}
 function renderMark(m){const view=pageViews[m.page-1];if(!view)return;const el=document.createElement('div');el.className=m.type==='text'?'text-edit-mark':'mark';Object.assign(el.style,{left:m.x+'px',top:m.y+'px',width:m.w+'px',height:m.h+'px',background:m.type==='text'?'#fff':m.color,opacity:m.type==='text'?'1':'.38',border:m.type==='text'?'1px solid #2475bd':'0'});if(m.type==='text'){el.textContent=m.text;el.style.color=m.textColor||'#17243b';el.style.fontSize=(m.fontSize||14)+'px';el.style.whiteSpace='pre-wrap';}view.overlay.append(el);}
 function textBoxesForSelection(view,rect){
-  const boxes=[];for(const item of view.textItems||[]){if(!item.str?.trim())continue;const tx=item.transform;const p1=view.viewport.convertToViewportPoint(tx[4],tx[5]);const p2=view.viewport.convertToViewportPoint(tx[4]+item.width,tx[5]);const h=Math.max(8,Math.hypot(tx[2],tx[3])*view.viewport.scale);const box={x:Math.min(p1[0],p2[0]),y:Math.min(p1[1],p2[1])-h,w:Math.max(2,Math.abs(p2[0]-p1[0])),h};if(box.x<rect.right&&box.x+box.w>rect.left&&box.y<rect.bottom&&box.y+box.h>rect.top)boxes.push(box);}
-  // Merge adjacent text fragments on the same visual line into one continuous highlight.
-  boxes.sort((a,b)=>Math.round(a.y/4)-Math.round(b.y/4)||a.x-b.x);const lines=[];
-  for(const b of boxes){let line=lines.find(l=>Math.abs(l.y-b.y)<Math.max(5,b.h*.45));if(!line)lines.push(line={...b});else{const right=Math.max(line.x+line.w,b.x+b.w);line.x=Math.min(line.x,b.x);line.w=right-line.x;line.y=Math.min(line.y,b.y);line.h=Math.max(line.h,b.h);}}
-  return lines;
+  const boxes=[];
+  for(const item of view.textItems||[]){
+    if(!item.str?.trim())continue;
+    const tx=item.transform;
+    const p1=view.viewport.convertToViewportPoint(tx[4],tx[5]);
+    const p2=view.viewport.convertToViewportPoint(tx[4]+item.width,tx[5]);
+    const height=Math.max(8,Math.hypot(tx[2],tx[3])*view.viewport.scale);
+    const box={x:Math.min(p1[0],p2[0]),y:Math.min(p1[1],p2[1])-height,w:Math.max(2,Math.abs(p2[0]-p1[0])),h:height};
+    if(box.x<rect.right&&box.x+box.w>rect.left&&box.y<rect.bottom&&box.y+box.h>rect.top)boxes.push(box);
+  }
+  // Keep PDF text runs separate; merging by line highlights unrelated words.
+  return boxes;
 }
 function startMark(e,pageNum,overlay){
   if(!['highlight','editText','addText'].includes(activeTool))return;
@@ -84,10 +92,32 @@ function startMark(e,pageNum,overlay){
   const ghost=document.createElement('div');ghost.className='selection-ghost';overlay.append(ghost);
   const move=ev=>{const xx=ev.clientX-r.left,yy=ev.clientY-r.top;Object.assign(ghost.style,{left:Math.min(x,xx)+'px',top:Math.min(y,yy)+'px',width:Math.abs(xx-x)+'px',height:Math.abs(yy-y)+'px'});};
   const end=async ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);ghost.remove();const xx=ev.clientX-r.left,yy=ev.clientY-r.top;const rect={left:Math.min(x,xx),top:Math.min(y,yy),right:Math.max(x,xx),bottom:Math.max(y,yy)};if(rect.right-rect.left<5||rect.bottom-rect.top<5)return;
-    if(activeTool==='highlight'){const view=pageViews[pageNum-1];const lines=textBoxesForSelection(view,rect);const added=lines.length?lines.map(b=>({page:pageNum,...b,color:$('highlightColor').value,type:'highlight'})):[{page:pageNum,x:rect.left,y:rect.top,w:rect.right-rect.left,h:rect.bottom-rect.top,color:$('highlightColor').value,type:'highlight'}];marks.push(...added);recordAction({type:'add',items:added});updateMarkDisplay();setStatus('Highlighted '+added.length+' text line(s).');}
-    else {const view=pageViews[pageNum-1];const px=rect.left/view.viewport.width*view.page.view[2],py=(view.viewport.height-rect.bottom)/view.viewport.height*view.page.view[3],pw=(rect.right-rect.left)/view.viewport.width*view.page.view[2],ph=(rect.bottom-rect.top)/view.viewport.height*view.page.view[3];
-      const prompt=activeTool==='editText'?'Enter replacement text. The selected area will be covered before the new text is placed:':'Enter text to insert in the selected area:';const value=window.prompt(prompt,'');if(value===null||!value.trim())return;
-      const action={type:'text',page:pageNum,x:rect.left,y:rect.top,w:rect.right-rect.left,h:rect.bottom-rect.top,pdfX:px,pdfY:py,pdfW:pw,pdfH:ph,text:value,textColor:'#17243b',fontSize:Math.max(9,Math.min(24,(rect.bottom-rect.top)*.72))};marks.push(action);recordAction({type:'add',items:[action]});updateMarkDisplay();setStatus(activeTool==='editText'?'Text replaced in selected area.':'Text added.');}
+    const view=pageViews[pageNum-1];
+    const selected=textBoxesForSelection(view,rect);
+    if(activeTool==='highlight'){
+      const added=selected.length
+        ?selected.map(b=>({page:pageNum,x:b.x,y:b.y,w:b.w,h:b.h,color:$('highlightColor').value,type:'highlight'}))
+        :[{page:pageNum,x:rect.left,y:rect.top,w:rect.right-rect.left,h:rect.bottom-rect.top,color:$('highlightColor').value,type:'highlight'}];
+      marks.push(...added);recordAction({type:'add',items:added});updateMarkDisplay();
+      setStatus(selected.length?'Highlighted '+selected.length+' text fragment(s).':'No text layer detected; highlighted the selected area.');
+    }else{
+      let left=rect.left,top=rect.top,right=rect.right,bottom=rect.bottom;
+      if(selected.length){
+        left=Math.min(...selected.map(b=>b.x));top=Math.min(...selected.map(b=>b.y));
+        right=Math.max(...selected.map(b=>b.x+b.w));bottom=Math.max(...selected.map(b=>b.y+b.h));
+      }
+      const width=right-left,height=bottom-top;
+      const px=left/view.viewport.width*view.page.view[2];
+      const py=(view.viewport.height-bottom)/view.viewport.height*view.page.view[3];
+      const pw=width/view.viewport.width*view.page.view[2],ph=height/view.viewport.height*view.page.view[3];
+      const prompt=activeTool==='editText'?'Enter replacement text. The selected text area will be covered and replacement text placed:':'Enter text to insert in the selected area:';
+      const value=window.prompt(prompt,'');
+      if(value===null)return;
+      if(!value.trim()){setStatus('No text entered. Nothing changed.');return;}
+      const action={type:'text',page:pageNum,x:left,y:top,w:width,h:height,pdfX:px,pdfY:py,pdfW:pw,pdfH:ph,text:value,textColor:'#17243b',fontSize:Math.max(9,Math.min(24,height*.72))};
+      marks.push(action);recordAction({type:'add',items:[action]});updateMarkDisplay();
+      setStatus(activeTool==='editText'?'Replacement overlay added. Save As to apply it to the PDF.':'Text added. Save As to apply it to the PDF.');
+    }
   };
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',end,{once:true});
 }
@@ -121,7 +151,7 @@ $('findNext').onclick=()=>nextSearch(1);$('findPrev').onclick=()=>nextSearch(-1)
 $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
 $('openBtn').onclick=openPdf;$('welcomeOpen').onclick=openPdf;$('saveBtn').onclick=savePdf;$('removeMetaBtn').onclick=removeMetadata;
 $('selectTool').onclick=()=>setTool('select');$('highlightTool').onclick=()=>setTool('highlight');$('editTextTool').onclick=()=>setTool('editText');$('addTextTool').onclick=()=>setTool('addText');
-function setTool(tool){activeTool=tool;['selectTool','highlightTool','editTextTool','addTextTool'].forEach(id=>$(id).classList.toggle('active',id===({select:'selectTool',highlight:'highlightTool',editText:'editTextTool',addText:'addTextTool'}[tool])));pageViews.forEach(v=>v.overlay.classList.toggle('highlighting',tool!=='select'));}
+function setTool(tool){activeTool=tool;setStatus(({highlight:'Highlight: drag across the text you want to mark.',editText:'Edit text: drag across the text to cover, then enter replacement text.',addText:'Add text: drag an area, then enter text.',select:'Selection tool active.'})[tool]);['selectTool','highlightTool','editTextTool','addTextTool'].forEach(id=>$(id).classList.toggle('active',id===({select:'selectTool',highlight:'highlightTool',editText:'editTextTool',addText:'addTextTool'}[tool])));pageViews.forEach(v=>v.overlay.classList.toggle('highlighting',tool!=='select'));}
 
 $('bookmarksBtn').onclick=()=>{$('sidebar').classList.toggle('hidden');$('sideTitle').textContent='Bookmarks';};
 $('propertiesBtn').onclick=()=>{$('propertiesPanel').classList.remove('hidden');};

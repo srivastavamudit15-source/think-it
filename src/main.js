@@ -154,7 +154,10 @@ function extractWordPageLayout(xml) {
   const section = String(xml || '').match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/)?.[0] || String(xml || '');
   const size = section.match(/<w:pgSz\b([^>]*)\/?\s*>/);
   const margins = section.match(/<w:pgMar\b([^>]*)\/?\s*>/);
-  const attr = (source, name) => source?.match(new RegExp('\\bw:' + name + '=["\\']([^"\\']+)["\\']'))?.[1];
+  const attr = (source, name) => {
+    const match = source?.match(new RegExp("\\bw:" + name + "=(?:\"([^\"]+)\"|'([^']+)')"));
+    return match?.[1] ?? match?.[2];
+  };
   const widthTwips = Number(attr(size?.[1], 'w'));
   const heightTwips = Number(attr(size?.[1], 'h'));
   const toPx = value => Math.round(Number(value) * 96 / 1440);

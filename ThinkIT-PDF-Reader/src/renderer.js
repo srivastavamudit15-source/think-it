@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 let pdf = null, pdfBytes = null, fileName = '', zoom = 1, rotation = 0, currentPage = 1, activeTool = 'select', marks = [], pageViews = [], history = [], redoStack = [], searchMatches = [], searchIndex = -1;
 const colour = hex => ({r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255});
 const setStatus = s => $('status').textContent = s;
+const updateZoomLabel = () => { const label=$('zoomLabel'); if(label) label.textContent=Math.round(zoom*100)+'%'; };
 const b64 = bytes => { let out=''; for(let i=0;i<bytes.length;i+=0x8000) out += String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(out); };
 const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
@@ -15,7 +16,7 @@ async function openPdf() {
     const file = await window.thinkit.openPdf();
     if (!file) { setStatus('Ready'); return; }
     if (!file.data) throw new Error('The selected file could not be read.');
-    fileName = file.name; const engineReport = await window.thinkit.inspectPdf(file.path); console.info('PDFBox inspection completed:', engineReport.split('\\n')[0]); pdfBytes = fromB64(file.data); marks = []; history = []; redoStack = []; searchMatches = []; searchIndex = -1; rotation = 0; zoom = 1; currentPage = 1;
+    fileName = file.name; const engineReport = await window.thinkit.inspectPdf(file.path); console.info('PDFBox inspection completed:', engineReport.split('\\n')[0]); pdfBytes = fromB64(file.data); marks = []; history = []; redoStack = []; searchMatches = []; searchIndex = -1; rotation = 0; zoom = 1; currentPage = 1; updateZoomLabel();
     await loadDocument(pdfBytes);
     $('filename').textContent = file.name; $('welcome').style.display = 'none'; setStatus('Opened ' + file.name);
   } catch (error) {
@@ -25,6 +26,7 @@ async function openPdf() {
   }
 }
 async function loadDocument(bytes) {
+  updateZoomLabel();
   pdf = await pdfjsLib.getDocument({data:bytes.slice(), isEvalSupported:false, useSystemFonts:true}).promise;
   $('pageCount').textContent = '/ ' + pdf.numPages; $('pageInput').value = '1';
   $('pages').innerHTML = ''; pageViews = [];
@@ -107,9 +109,10 @@ function startMark(e,pageNum,overlay){
         right=Math.max(...selected.map(b=>b.x+b.w));bottom=Math.max(...selected.map(b=>b.y+b.h));
       }
       const width=right-left,height=bottom-top;
-      const px=left/view.viewport.width*view.page.view[2];
-      const py=(view.viewport.height-bottom)/view.viewport.height*view.page.view[3];
-      const pw=width/view.viewport.width*view.page.view[2],ph=height/view.viewport.height*view.page.view[3];
+      const [pdfLeft,pdfBottom]=view.viewport.convertToPdfPoint(left,bottom);
+      const [pdfRight,pdfTop]=view.viewport.convertToPdfPoint(right,top);
+      const px=Math.min(pdfLeft,pdfRight),py=Math.min(pdfBottom,pdfTop);
+      const pw=Math.abs(pdfRight-pdfLeft),ph=Math.abs(pdfTop-pdfBottom);
       const prompt=activeTool==='editText'?'Enter replacement text. The selected text area will be covered and replacement text placed:':'Enter text to insert in the selected area:';
       const value=window.prompt(prompt,'');
       if(value===null)return;
@@ -156,7 +159,7 @@ function setTool(tool){activeTool=tool;setStatus(({highlight:'Highlight: drag ac
 $('bookmarksBtn').onclick=()=>{$('sidebar').classList.toggle('hidden');$('sideTitle').textContent='Bookmarks';};
 $('propertiesBtn').onclick=()=>{$('propertiesPanel').classList.remove('hidden');};
 $('closeSidebar').onclick=()=>$('sidebar').classList.add('hidden');$('closeProperties').onclick=()=>$('propertiesPanel').classList.add('hidden');
-$('zoomIn').onclick=()=>{zoom=Math.min(2.5,zoom+.15);rerender();};$('zoomOut').onclick=()=>{zoom=Math.max(.4,zoom-.15);rerender();};$('fitBtn').onclick=()=>{const v=pageViews[0];if(v){zoom=Math.max(.4,Math.min(2.2,($('viewer').clientWidth-60)/v.viewport.width*zoom));rerender();}};
+$('zoomIn').onclick=()=>{zoom=Math.min(4,Math.round((zoom+.15)*100)/100);updateZoomLabel();rerender();};$('zoomOut').onclick=()=>{zoom=Math.max(.25,Math.round((zoom-.15)*100)/100);updateZoomLabel();rerender();};$('fitBtn').onclick=()=>{const v=pageViews[0];if(v){zoom=Math.max(.25,Math.min(4,($('viewer').clientWidth-60)/v.viewport.width*zoom));updateZoomLabel();rerender();}};
 $('rotateBtn').onclick=()=>{rotation=(rotation+90)%360;rerender();};$('prevBtn').onclick=()=>setPage(currentPage-1);$('nextBtn').onclick=()=>setPage(currentPage+1);$('pageInput').onchange=()=>setPage(Number($('pageInput').value)||1);
 $('aboutBtn').onclick=()=>setStatus('Think@IT PDF Reader · Offline desktop PDF viewer and annotation tool');
 

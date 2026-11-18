@@ -13,3 +13,5 @@
 .find-body span{font-size:11px;color:#66768c}
 .find-controls{display:flex;justify-content:flex-end;gap:7px}
 button:disabled{opacity:.45;cursor:not-allowed}
+
+.text-dialog{position:fixed;inset:0;z-index:50;background:#142b4a66;display:flex;align-items:center;justify-content:center;padding:20px}.text-dialog.hidden{display:none}.text-dialog-card{width:min(460px,100%);background:#fff;border-radius:12px;box-shadow:0 16px 48px #142b4a44;padding:20px}.text-dialog-card h3{margin:0 0 14px;color:#142b4a}.text-dialog-card textarea{width:100%;resize:vertical;min-height:100px;border:1px solid #cbd7e5;border-radius:7px;padding:10px;font:14px Segoe UI,Arial,sans-serif;color:#17243b}.text-dialog-hint{margin:8px 0;color:#75849a;font-size:11px}.text-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}

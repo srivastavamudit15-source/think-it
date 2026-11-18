@@ -88,12 +88,27 @@ function textBoxesForSelection(view,rect){
   // Keep PDF text runs separate; merging by line highlights unrelated words.
   return boxes;
 }
+
+function showTextDialog(title,placeholder){
+  const modal=$('textDialog'),input=$('textDialogInput'),titleEl=$('textDialogTitle');
+  if(!modal||!input)return Promise.resolve(null);
+  titleEl.textContent=title;input.value='';input.placeholder=placeholder||'';modal.classList.remove('hidden');input.focus();
+  return new Promise(resolve=>{
+    const finish=value=>{modal.classList.add('hidden');cleanup();resolve(value);};
+    const submit=()=>finish(input.value);
+    const cancel=()=>finish(null);
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();cancel();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit();}};
+    const cleanup=()=>{$('textDialogOk').removeEventListener('click',submit);$('textDialogCancel').removeEventListener('click',cancel);input.removeEventListener('keydown',key);};
+    $('textDialogOk').addEventListener('click',submit);$('textDialogCancel').addEventListener('click',cancel);input.addEventListener('keydown',key);
+  });
+}
+
 function startMark(e,pageNum,overlay){
   if(!['highlight','editText','addText'].includes(activeTool))return;
   const r=overlay.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const ghost=document.createElement('div');ghost.className='selection-ghost';overlay.append(ghost);
   const move=ev=>{const xx=ev.clientX-r.left,yy=ev.clientY-r.top;Object.assign(ghost.style,{left:Math.min(x,xx)+'px',top:Math.min(y,yy)+'px',width:Math.abs(xx-x)+'px',height:Math.abs(yy-y)+'px'});};
-  const end=async ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);ghost.remove();const xx=ev.clientX-r.left,yy=ev.clientY-r.top;const rect={left:Math.min(x,xx),top:Math.min(y,yy),right:Math.max(x,xx),bottom:Math.max(y,yy)};if(rect.right-rect.left<5||rect.bottom-rect.top<5)return;
+  const end=async ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);ghost.remove();const xx=ev.clientX-r.left,yy=ev.clientY-r.top;const rect={left:Math.min(x,xx),top:Math.min(y,yy),right:Math.max(x,xx),bottom:Math.max(y,yy)};if(rect.right-rect.left<3||rect.bottom-rect.top<3)return;
     const view=pageViews[pageNum-1];
     const selected=textBoxesForSelection(view,rect);
     if(activeTool==='highlight'){
@@ -113,8 +128,7 @@ function startMark(e,pageNum,overlay){
       const [pdfRight,pdfTop]=view.viewport.convertToPdfPoint(right,top);
       const px=Math.min(pdfLeft,pdfRight),py=Math.min(pdfBottom,pdfTop);
       const pw=Math.abs(pdfRight-pdfLeft),ph=Math.abs(pdfTop-pdfBottom);
-      const prompt=activeTool==='editText'?'Enter replacement text. The selected text area will be covered and replacement text placed:':'Enter text to insert in the selected area:';
-      const value=window.prompt(prompt,'');
+      const value=await showTextDialog(activeTool==='editText'?'Replace selected text':'Add text',activeTool==='editText'?'Enter replacement text. The selected area will be covered and replaced.':'Enter text to insert in the selected area.');
       if(value===null)return;
       if(!value.trim()){setStatus('No text entered. Nothing changed.');return;}
       const action={type:'text',page:pageNum,x:left,y:top,w:width,h:height,pdfX:px,pdfY:py,pdfW:pw,pdfH:ph,text:value,textColor:'#17243b',fontSize:Math.max(9,Math.min(24,height*.72))};
